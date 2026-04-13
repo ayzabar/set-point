@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useBookingStore, type PendingSlot } from '../../store/useBookingStore';
 
 const SERVICE_FEE = 35;
@@ -17,6 +18,7 @@ function formatPrice(n: number) {
 }
 
 export function OrderSummary() {
+  const navigate = useNavigate();
   const pendingSlot = useBookingStore((s) => s.pendingSlot);
   const slot = pendingSlot ?? fallbackSlot;
 
@@ -25,8 +27,8 @@ export function OrderSummary() {
   const total = courtRental + SERVICE_FEE + vat;
 
   const handlePay = () => {
-    console.log('[Checkout] Pay Now clicked', { slot, total });
-    alert(`Payment of ₺${total} confirmed! (Mock)`);
+    console.log('[Checkout] Pay Now — navigating to confirmation', { slot, total });
+    navigate('/booking-confirmed');
   };
 
   return (

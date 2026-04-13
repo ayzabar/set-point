@@ -3,6 +3,7 @@ import Landing from './pages/Landing';
 import SearchResults from './pages/SearchResults';
 import ClubDetail from './pages/ClubDetail';
 import Checkout from './pages/Checkout';
+import BookingConfirmed from './pages/BookingConfirmed';
 
 function App() {
   return (
@@ -12,6 +13,7 @@ function App() {
         <Route path="/search" element={<SearchResults />} />
         <Route path="/club/:id" element={<ClubDetail />} />
         <Route path="/checkout" element={<Checkout />} />
+        <Route path="/booking-confirmed" element={<BookingConfirmed />} />
       </Routes>
     </BrowserRouter>
   );

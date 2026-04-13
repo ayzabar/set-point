@@ -14,9 +14,9 @@ This document outlines the end-to-end execution plan for the SetPoint project. W
   - Build the Club profile, photo gallery, facilities, and the crucial Booking Sidebar (Date, Court, and Time Slot selection states).
 
 ## Phase 4: Checkout & Confirmation
-- [ ] **Task 04:** Checkout & Payment Page (`ui_raw_html/checkout_payment`)
+- [x] **Task 04:** Checkout & Payment Page (`ui_raw_html/checkout_payment`)
   - Build the secure checkout UI, payment form, and order summary.
-- [ ] **Task 05:** Booking Confirmed Page (`ui_raw_html/booking_confirmed`)
+- [x] **Task 05:** Booking Confirmed Page (`ui_raw_html/booking_confirmed`)
   - Build the success state and receipt view.
 
 ## Phase 5: Club Owner Dashboard
