@@ -1,0 +1,8 @@
+DROP TABLE IF EXISTS bookings;
+DROP TABLE IF EXISTS courts;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS tenants;
+
+DROP TYPE IF EXISTS booking_status;
+DROP TYPE IF EXISTS surface_type;
+DROP TYPE IF EXISTS user_role;

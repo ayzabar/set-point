@@ -20,5 +20,26 @@ This document outlines the end-to-end execution plan for the SetPoint project. W
   - Build the success state and receipt view.
 
 ## Phase 5: Club Owner Dashboard
-- [ ] **Task 06:** Tenant Dashboard (`ui_raw_html/club_owner_dashboard`)
+- [x] **Task 06:** Tenant Dashboard (`ui_raw_html/club_owner_dashboard`)
   - Migrate the complex admin view, court schedule tables, and revenue metrics.
+
+## Phase 6: Frontend Routing & Demo Wiring (Deferred)
+- [ ] **Task 07:** Global Navigation (`react-router-dom`)
+  - Note: Connect all isolated frontend buttons (`<Link to="...">` & `useNavigate()`). Postponed until after backend integration.
+
+## Phase 7: Backend Initialization & DB Setup
+- [x] **Task 10:** Initialize Go, Postgres, Redis, and sqlc. (`docs/tasks/10_backend_init.md`)
+
+## Phase 8: Core REST APIs
+- [x] **Task 11:** Clubs, Courts, and Search Endpoints.
+
+## Phase 9: Authentication & Tenancy
+- [x] **Task 12:** JWT Auth, Middlewares.
+
+## Phase 10: The Booking Engine
+- [x] **Task 13:** Redis Locks, Availability checking, and Checkout endpoint.
+
+## Phase 11: Tenant Dashboard APIs
+- [ ] **Task 14:** Revenue aggregations and court management.
+
+> Note: For deep technical context on the Go architecture, always refer to [docs/BACKEND_ROADMAP.md](BACKEND_ROADMAP.md).
