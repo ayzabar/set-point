@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Checkout - COURTSIDE</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "background": "#f9f9ff",
+                    "surface-dim": "#d0daf0",
+                    "surface-container-high": "#dee8ff",
+                    "on-error": "#ffffff",
+                    "surface-container-lowest": "#ffffff",
+                    "error": "#ba1a1a",
+                    "on-tertiary": "#ffffff",
+                    "primary-fixed": "#a6f3c6",
+                    "on-surface-variant": "#3f4942",
+                    "inverse-surface": "#273141",
+                    "surface-container-highest": "#d9e3f9",
+                    "on-primary-fixed-variant": "#005233",
+                    "on-error-container": "#93000a",
+                    "on-primary-container": "#86d2a7",
+                    "outline": "#6f7a72",
+                    "on-secondary-container": "#596376",
+                    "surface-bright": "#f9f9ff",
+                    "primary": "#004228",
+                    "on-secondary-fixed": "#121c2c",
+                    "primary-container": "#005c3a",
+                    "on-primary-fixed": "#002112",
+                    "surface-variant": "#d9e3f9",
+                    "secondary": "#555f71",
+                    "surface-tint": "#1b6b48",
+                    "on-tertiary-fixed-variant": "#3c4d00",
+                    "error-container": "#ffdad6",
+                    "surface-container": "#e7eeff",
+                    "primary-fixed-dim": "#8ad6ab",
+                    "outline-variant": "#bfc9c0",
+                    "inverse-on-surface": "#ebf1ff",
+                    "tertiary-container": "#445700",
+                    "on-tertiary-container": "#a8d200",
+                    "surface": "#f9f9ff",
+                    "on-primary": "#ffffff",
+                    "tertiary": "#303e00",
+                    "inverse-primary": "#8ad6ab",
+                    "on-surface": "#121c2c",
+                    "on-secondary": "#ffffff",
+                    "tertiary-fixed-dim": "#abd600",
+                    "secondary-container": "#d6e0f6",
+                    "on-background": "#121c2c",
+                    "tertiary-fixed": "#c3f400",
+                    "secondary-fixed": "#d9e3f9",
+                    "surface-container-low": "#f0f3ff",
+                    "on-tertiary-fixed": "#161e00",
+                    "on-secondary-fixed-variant": "#3d4759",
+                    "secondary-fixed-dim": "#bdc7dc"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "fontFamily": {
+                    "headline": ["Inter"],
+                    "body": ["Inter"],
+                    "label": ["Inter"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .bg-glass {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .asymmetric-cut {
+            clip-path: polygon(0 0, 100% 0, 100% 85%, 0 100%);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body antialiased">
+<!-- Top Navigation (Shell Suppressed per Transactional Rule, using specialized Header) -->
+<header class="w-full top-0 sticky z-50 bg-[#f9f9ff] px-6 py-4 flex justify-between items-center">
+<div class="flex items-center gap-3">
+<button class="flex items-center justify-center w-10 h-10 rounded-xl bg-surface-container-low text-on-surface transition-transform active:scale-90">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="text-xl font-black text-[#004228] tracking-tighter font-headline uppercase">Checkout</h1>
+</div>
+<div class="flex items-center text-on-surface-variant font-bold text-sm tracking-widest uppercase">
+            Step 2/2
+        </div>
+</header>
+<main class="max-w-md mx-auto px-6 pb-32 pt-4">
+<!-- Booking Summary Section: Architectural Asymmetry -->
+<section class="relative mb-10">
+<div class="bg-primary text-on-primary p-8 rounded-xl shadow-[0_12px_32px_-4px_rgba(0,66,40,0.15)] overflow-hidden relative">
+<!-- Decorative Element mimicking court lines -->
+<div class="absolute top-0 right-0 w-32 h-full opacity-10 border-l-2 border-dashed border-on-primary"></div>
+<div class="relative z-10">
+<span class="inline-block text-[10px] font-black uppercase tracking-[0.2em] mb-4 text-primary-fixed">Booking Summary</span>
+<h2 class="text-2xl font-extrabold leading-tight tracking-tight mb-2">1 Hour at Hatay Court Palace</h2>
+<div class="flex items-center gap-2 mb-6 opacity-80">
+<span class="material-symbols-outlined text-sm">calendar_today</span>
+<p class="text-sm font-medium">Saturday, Oct 14 • 10:00 AM</p>
+</div>
+<div class="flex justify-between items-end pt-6 border-t border-on-primary/10">
+<div>
+<p class="text-[10px] uppercase tracking-widest font-bold opacity-60">Total Fee</p>
+<p class="text-3xl font-black tracking-tighter">₺450.00</p>
+</div>
+<div class="bg-primary-container p-2 rounded-lg">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">sports_tennis</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Payment Method Selection -->
+<section class="space-y-6">
+<div class="flex justify-between items-center">
+<h3 class="text-sm font-black uppercase tracking-widest text-on-surface">Payment Method</h3>
+<span class="text-xs font-bold text-primary">Secure SSL</span>
+</div>
+<div class="space-y-4">
+<!-- Credit/Debit Card Option -->
+<label class="group cursor-pointer block">
+<input checked="" class="hidden peer" name="payment" type="radio"/>
+<div class="p-5 rounded-xl bg-surface-container-lowest border-2 border-transparent peer-checked:border-tertiary-fixed transition-all duration-300 flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-4">
+<div class="w-12 h-8 bg-surface-container rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary">credit_card</span>
+</div>
+<div>
+<p class="font-bold text-on-surface">Credit / Debit Card</p>
+<p class="text-xs text-on-surface-variant">Visa, Mastercard, Amex</p>
+</div>
+</div>
+<div class="w-5 h-5 rounded-full border-2 border-outline-variant peer-checked:bg-tertiary-fixed peer-checked:border-tertiary-fixed flex items-center justify-center transition-colors">
+<div class="w-2 h-2 rounded-full bg-on-tertiary-fixed opacity-0 peer-checked:opacity-100"></div>
+</div>
+</div>
+</label>
+<!-- Local Turkish Methods (Troy) -->
+<label class="group cursor-pointer block">
+<input class="hidden peer" name="payment" type="radio"/>
+<div class="p-5 rounded-xl bg-surface-container-lowest border-2 border-transparent peer-checked:border-tertiary-fixed transition-all duration-300 flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-4">
+<div class="w-12 h-8 bg-surface-container rounded flex items-center justify-center overflow-hidden">
+<img class="w-8 h-auto" data-alt="Troy local payment system logo minimalist style on white background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCWNQ8EO5oyNknHmL42mZSOjbG4_ziA7JllonoLqjPHqHFv9qsQhCIKBIMhCJf0qF9m8pb5GoJVQOd4pmdw1iYgdfRUrD4zVwE_4xioDWSxgHjjuEhobcDYTlPNcrYZRINDLAhTtdIYWgZSxILEXgq9nRmrOx038jKcoJZJfrfmkAdR0w8RJhG0_Q8vePm7X-ZgrNX9EbhWzFwhbwR63GSgG0QZcsPO6vi_3wJJQ915ifQtMY_xYIJAvzVWZ8ipyAZLJlIkcSYO4XDY"/>
+</div>
+<div>
+<p class="font-bold text-on-surface">Local Cards (TROY)</p>
+<p class="text-xs text-on-surface-variant">Domestic Turkish Network</p>
+</div>
+</div>
+<div class="w-5 h-5 rounded-full border-2 border-outline-variant peer-checked:bg-tertiary-fixed peer-checked:border-tertiary-fixed flex items-center justify-center transition-colors">
+<div class="w-2 h-2 rounded-full bg-on-tertiary-fixed opacity-0 peer-checked:opacity-100"></div>
+</div>
+</div>
+</label>
+<!-- Digital Wallet -->
+<label class="group cursor-pointer block">
+<input class="hidden peer" name="payment" type="radio"/>
+<div class="p-5 rounded-xl bg-surface-container-lowest border-2 border-transparent peer-checked:border-tertiary-fixed transition-all duration-300 flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-4">
+<div class="w-12 h-8 bg-surface-container rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary">account_balance_wallet</span>
+</div>
+<div>
+<p class="font-bold text-on-surface">Digital Wallet</p>
+<p class="text-xs text-on-surface-variant">Papara, BKM Express</p>
+</div>
+</div>
+<div class="w-5 h-5 rounded-full border-2 border-outline-variant peer-checked:bg-tertiary-fixed peer-checked:border-tertiary-fixed flex items-center justify-center transition-colors">
+<div class="w-2 h-2 rounded-full bg-on-tertiary-fixed opacity-0 peer-checked:opacity-100"></div>
+</div>
+</div>
+</label>
+</div>
+</section>
+<!-- Card Details Form (Asymmetric focus) -->
+<section class="mt-8 space-y-4">
+<div class="space-y-2">
+<label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant ml-1">Cardholder Name</label>
+<input class="w-full bg-surface-container-lowest border-none focus:ring-0 border-b-2 border-surface-dim focus:border-tertiary-fixed transition-colors py-3 px-1 font-bold text-on-surface placeholder:text-surface-dim uppercase" placeholder="EREN YILMAZ" type="text"/>
+</div>
+<div class="space-y-2">
+<label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant ml-1">Card Number</label>
+<div class="relative">
+<input class="w-full bg-surface-container-lowest border-none focus:ring-0 border-b-2 border-surface-dim focus:border-tertiary-fixed transition-colors py-3 px-1 font-bold text-on-surface tracking-widest" placeholder="0000 0000 0000 0000" type="text"/>
+<div class="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
+<img class="h-4" data-alt="small visa credit card icon" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtjorVlyiZZMMXRezTl3GLVo4-cpuvGBV1QOf_ygHcR2u--7rNLqIuY0S9bEdvLFc37MyBFwnpWUhQdFHbdxy5RRtRXe-_TpUTlnzNyoLsjfzGBrMTQ60E7jO_VZ6rbbtSLmlp-9rXa951r89UKmwwxP179FkzY4AA98cr00h77hhrYjpw9zvB20P05PlN7PY82nYhaOG67zaJLpwRkutX7BQzWVFuytJasOArkPsSxYXwzCilwYqCuWv87CqmczdZDcA-c91SXFE9"/>
+<img class="h-4" data-alt="small mastercard icon" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDM5goSD1VpyJ6L0J9lmDnqeUjpy0FtIwq2XoY3npbiuojnN0oN-CMSnju7RvPde9AeF7INR_OsiLbGrKvMQSfXRUH_QhDdG1DIPF_p84SvZsKmPErjGr_gb8tldv68d51jChKZ3fLF9SXnGgaLMGUA8cje9R5K1PwrHVdf8mAiy8vzr4au9SPZQiGHSTQDGnaczo9ZUnnqCncr1kAqY3xItwIkIvYizHhlC9J2AsaYgtC_AKBed8SzScrjxk0UYRop9fRcC3m49JTP"/>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-6">
+<div class="space-y-2">
+<label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant ml-1">Expiry Date</label>
+<input class="w-full bg-surface-container-lowest border-none focus:ring-0 border-b-2 border-surface-dim focus:border-tertiary-fixed transition-colors py-3 px-1 font-bold text-on-surface" placeholder="MM / YY" type="text"/>
+</div>
+<div class="space-y-2">
+<label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant ml-1">CVV</label>
+<input class="w-full bg-surface-container-lowest border-none focus:ring-0 border-b-2 border-surface-dim focus:border-tertiary-fixed transition-colors py-3 px-1 font-bold text-on-surface" placeholder="***" type="password"/>
+</div>
+</div>
+</section>
+<!-- Trust Signals -->
+<div class="mt-8 flex items-center justify-center gap-6 opacity-40 grayscale">
+<img class="h-6" data-alt="PCI DSS compliance security badge monochrome" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC2sMJz4Cg6repwl6xd2q5RNQA81lZw5taXIYNA0euCUoy7q6bwSMmFlVWJHnkpEEYh0ClVZPPd879BHz7niVd6lVlIml90V4rNRY2SBBjcCVbkUmxAeww_2BJ1kevdKxr8O42biuHkWO65zf37tZSe-APCFFraFTt9P6BXc3LU95IGKp1xp7CRjBy34OYgt6F1l1msJ0wbn5XMbfyyS3jQsIPN1ma9ZSi22dgqntqXWaK9gacyPUUCIewt-E_cMHqTysky4qFFVyvU"/>
+<img class="h-6" data-alt="Norton secured logo monochrome" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBojVqDmLyBN_D6WnGzT9ZbQnN9z9w1yYg9cuLMyo1OpQ0xzz4xqxfOfn1PbdgSpBOQFo7IAQnDqM3tp7baYY0bAtM48JCoEewtrb-JEV5Tp2FQJVbdksqZZRX_FMIrBKncQ0IW3hEvDjw_GR2oTnrBuf7ZfwfIUWGLVFDkBtDy0fl5MaOeDw-h9CEMANpaIxGi70g5AEf_T4ZqjHPtU3abeSBl9_RlSD0veaMr3fPO2JpEgE7zTvC2EUrm-S7M70vuShWp4YnsnOnq"/>
+</div>
+</main>
+<!-- Fixed CTA Action Area -->
+<div class="fixed bottom-0 left-0 w-full bg-glass bg-white/80 p-6 shadow-[0_-12px_32px_-4px_rgba(18,28,44,0.08)] z-[60]">
+<div class="max-w-md mx-auto space-y-4">
+<div class="flex justify-between items-center px-1">
+<span class="text-xs font-bold text-on-surface-variant">Due Today</span>
+<span class="text-lg font-black text-on-surface tracking-tight">₺450.00</span>
+</div>
+<button class="w-full bg-tertiary-fixed text-on-tertiary-fixed font-black uppercase tracking-[0.15em] py-5 rounded-xl flex items-center justify-center gap-3 shadow-[0_8px_20px_-4px_rgba(195,244,0,0.4)] transition-transform active:scale-95 group">
+<span class="material-symbols-outlined group-active:translate-x-1 transition-transform" style="font-variation-settings: 'FILL' 1;">lock</span>
+                Pay Now
+            </button>
+<p class="text-[10px] text-center text-on-surface-variant/60 font-medium leading-tight">
+                By tapping Pay Now, you agree to our <a class="underline" href="#">Terms of Service</a> and <a class="underline" href="#">Cancellation Policy</a>.
+            </p>
+</div>
+</div>
+</body></html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "background": "#f9f9ff",
+                        "surface-dim": "#d0daf0",
+                        "surface-container-high": "#dee8ff",
+                        "on-error": "#ffffff",
+                        "surface-container-lowest": "#ffffff",
+                        "error": "#ba1a1a",
+                        "on-tertiary": "#ffffff",
+                        "primary-fixed": "#a6f3c6",
+                        "on-surface-variant": "#3f4942",
+                        "inverse-surface": "#273141",
+                        "surface-container-highest": "#d9e3f9",
+                        "on-primary-fixed-variant": "#005233",
+                        "on-error-container": "#93000a",
+                        "on-primary-container": "#86d2a7",
+                        "outline": "#6f7a72",
+                        "on-secondary-container": "#596376",
+                        "surface-bright": "#f9f9ff",
+                        "primary": "#004228",
+                        "on-secondary-fixed": "#121c2c",
+                        "primary-container": "#005c3a",
+                        "on-primary-fixed": "#002112",
+                        "surface-variant": "#d9e3f9",
+                        "secondary": "#555f71",
+                        "surface-tint": "#1b6b48",
+                        "on-tertiary-fixed-variant": "#3c4d00",
+                        "error-container": "#ffdad6",
+                        "surface-container": "#e7eeff",
+                        "primary-fixed-dim": "#8ad6ab",
+                        "outline-variant": "#bfc9c0",
+                        "inverse-on-surface": "#ebf1ff",
+                        "tertiary-container": "#445700",
+                        "on-tertiary-container": "#a8d200",
+                        "surface": "#f9f9ff",
+                        "on-primary": "#ffffff",
+                        "tertiary": "#303e00",
+                        "inverse-primary": "#8ad6ab",
+                        "on-surface": "#121c2c",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed-dim": "#abd600",
+                        "secondary-container": "#d6e0f6",
+                        "on-background": "#121c2c",
+                        "tertiary-fixed": "#c3f400",
+                        "secondary-fixed": "#d9e3f9",
+                        "surface-container-low": "#f0f3ff",
+                        "on-tertiary-fixed": "#161e00",
+                        "on-secondary-fixed-variant": "#3d4759",
+                        "secondary-fixed-dim": "#bdc7dc"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "fontFamily": {
+                        "headline": ["Inter"],
+                        "body": ["Inter"],
+                        "label": ["Inter"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background font-body text-on-surface">
+<!-- TopAppBar -->
+<header class="w-full top-0 sticky z-50 no-border bg-[#f0f3ff] dark:bg-slate-900">
+<div class="flex justify-between items-center px-6 py-4 w-full">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[#004228] dark:text-emerald-400" data-icon="sports_tennis">sports_tennis</span>
+<span class="text-xl font-black text-[#004228] dark:text-emerald-400 tracking-tighter font-headline">COURTSIDE</span>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-[#121c2c] dark:text-slate-400 hover:opacity-80 transition-opacity active:scale-90 transition-transform">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+</div>
+</div>
+</header>
+<main class="pb-24">
+<!-- Search & View Toggle Header -->
+<section class="px-6 pt-4 pb-2">
+<div class="flex items-center justify-between mb-4">
+<h1 class="text-2xl font-black tracking-tight text-on-surface">Ankara Courts</h1>
+<div class="flex bg-surface-container rounded-full p-1 shadow-sm">
+<button class="flex items-center gap-1 px-4 py-1.5 bg-primary text-on-primary rounded-full text-xs font-bold transition-all">
+<span class="material-symbols-outlined text-[16px]" data-icon="format_list_bulleted">format_list_bulleted</span>
+                        LIST
+                    </button>
+<button class="flex items-center gap-1 px-4 py-1.5 text-on-surface-variant text-xs font-bold transition-all">
+<span class="material-symbols-outlined text-[16px]" data-icon="map">map</span>
+                        MAP
+                    </button>
+</div>
+</div>
+<!-- Filter Chips -->
+<div class="flex gap-2 overflow-x-auto hide-scrollbar pb-2">
+<button class="whitespace-nowrap px-4 py-2 bg-tertiary-fixed text-on-tertiary-fixed rounded-xl text-[10px] font-bold tracking-widest uppercase flex items-center gap-2 border border-tertiary-fixed">
+                    ALL SURFACES
+                </button>
+<button class="whitespace-nowrap px-4 py-2 bg-surface-container-lowest text-on-surface-variant rounded-xl text-[10px] font-bold tracking-widest uppercase flex items-center gap-2 border border-outline-variant/20">
+                    CLAY
+                </button>
+<button class="whitespace-nowrap px-4 py-2 bg-surface-container-lowest text-on-surface-variant rounded-xl text-[10px] font-bold tracking-widest uppercase flex items-center gap-2 border border-outline-variant/20">
+                    HARD
+                </button>
+<button class="whitespace-nowrap px-4 py-2 bg-surface-container-lowest text-on-surface-variant rounded-xl text-[10px] font-bold tracking-widest uppercase flex items-center gap-2 border border-outline-variant/20">
+                    GRASS
+                </button>
+</div>
+</section>
+<!-- Court Results - Bento Grid Style -->
+<section class="px-6 grid grid-cols-1 gap-6">
+<!-- Result 1: Bilkent Sports -->
+<div class="bg-surface-container-lowest rounded-[2rem] overflow-hidden shadow-[0_12px_32px_-4px_rgba(18,28,44,0.08)] group">
+<div class="relative h-56">
+<img alt="Bilkent Sports International" class="w-full h-full object-cover" data-alt="luxury indoor tennis court with high-tech lighting and professional blue hard court surface in a modern sports complex" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBF491d90V5kuSnq-fAxKXrRb4YxgWggpTUIrfx7nCgTjOTKFkT82UD4hHTPEnzi2zlYBtYMMXr7mM0EPxhLquR8dJxHpnJkkOOZ-bGqBDiicbGnFz5uvEGQM1Z32tbVj_6n1qoVIFVKq9U0SvGa8m5__Ekwo4SMnBCj0g3kHVSQcemRv3YrFq3KSKn8_83Cio7qgscLO96M__6KStap209Uulz2SJvs3aG5maWeQwtTOyOr8_5hhHNsfcXJt7F4PdbsG83nf5nl7al"/>
+<div class="absolute top-4 right-4 bg-tertiary-fixed px-3 py-1 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-on-tertiary-fixed" data-icon="star" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-[12px] font-bold text-on-tertiary-fixed">4.9</span>
+</div>
+<div class="absolute bottom-4 left-4">
+<span class="bg-primary/90 backdrop-blur-md text-on-primary px-3 py-1 rounded-lg text-[10px] font-bold tracking-widest uppercase">HARD COURT</span>
+</div>
+</div>
+<div class="p-6">
+<div class="flex justify-between items-start mb-2">
+<div>
+<h3 class="text-xl font-bold text-primary tracking-tight">Bilkent Sports</h3>
+<div class="flex items-center gap-1 text-on-surface-variant text-sm">
+<span class="material-symbols-outlined text-[16px]" data-icon="location_on">location_on</span>
+<span>Çankaya • 2.4 km away</span>
+</div>
+</div>
+<div class="text-right">
+<span class="block text-2xl font-black text-on-surface">₺450</span>
+<span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-tighter">PER HOUR</span>
+</div>
+</div>
+<div class="mt-4 flex gap-2">
+<button class="flex-1 bg-primary text-on-primary py-3 rounded-xl font-bold text-sm tracking-wide hover:opacity-90 transition-all">
+                            SELECT SLOT
+                        </button>
+</div>
+</div>
+</div>
+<!-- Result 2: Ankara Tennis Club -->
+<div class="bg-surface-container-lowest rounded-[2rem] overflow-hidden shadow-[0_12px_32px_-4px_rgba(18,28,44,0.08)] group">
+<div class="relative h-56">
+<img alt="Ankara Tennis Club" class="w-full h-full object-cover" data-alt="classic red clay tennis courts surrounded by lush green cypress trees and bright white perimeter lines under clear sky" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDG4GFxwhvQWqZVCkx9bdQD86diSnNEnSalB9ICCtxnoUpXOFunrjcvxfzcgWueZF8D1hdU96k8jHTVxq8w5X8M-CH3_LmwZYTTGNJbEcGE1wpzQxyGtjg5a6tCGvsUDD0Wb7TQSI9jX0trahOOSUuG7DunUaJV8ZQtCKW3Vx2sQ-VazZIu2XLio1EzaH4v9Alyb0EMYMF6nwRxffOTCsJbCecdO2QWhC0tNHftmJyphvy3f6in5cPo8Sxdc1KdwlAsSGDfl01k9MDO"/>
+<div class="absolute top-4 right-4 bg-tertiary-fixed px-3 py-1 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-on-tertiary-fixed" data-icon="star" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-[12px] font-bold text-on-tertiary-fixed">4.7</span>
+</div>
+<div class="absolute bottom-4 left-4">
+<span class="bg-primary/90 backdrop-blur-md text-on-primary px-3 py-1 rounded-lg text-[10px] font-bold tracking-widest uppercase">RED CLAY</span>
+</div>
+</div>
+<div class="p-6">
+<div class="flex justify-between items-start mb-2">
+<div>
+<h3 class="text-xl font-bold text-primary tracking-tight">Ankara Tennis Club</h3>
+<div class="flex items-center gap-1 text-on-surface-variant text-sm">
+<span class="material-symbols-outlined text-[16px]" data-icon="location_on">location_on</span>
+<span>Altındağ • 5.1 km away</span>
+</div>
+</div>
+<div class="text-right">
+<span class="block text-2xl font-black text-on-surface">₺320</span>
+<span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-tighter">PER HOUR</span>
+</div>
+</div>
+<div class="mt-4 flex gap-2">
+<button class="flex-1 bg-primary text-on-primary py-3 rounded-xl font-bold text-sm tracking-wide hover:opacity-90 transition-all">
+                            SELECT SLOT
+                        </button>
+</div>
+</div>
+</div>
+<!-- Result 3: METU Tennis Center (Featured) -->
+<div class="bg-surface-container-low rounded-[2rem] p-1">
+<div class="bg-surface-container-lowest rounded-[1.8rem] overflow-hidden shadow-[0_12px_32px_-4px_rgba(18,28,44,0.08)]">
+<div class="relative h-48">
+<img alt="METU Tennis" class="w-full h-full object-cover grayscale opacity-80 group-hover:grayscale-0 transition-all" data-alt="aerial view of multiple professional tennis courts with symmetrical layout and vibrant green and blue color scheme" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCj3yrIUyy7FEr0RgBxmOx5f3IIxjqfPvZwd0UZ5nBgBth7O90akNUNfwK8v3jl5ZbWviYSKBrXvyNfKVNJwDN_sEIJ7C0wwPOnLvcKqjPgMnzUjgWvyhZXROyS_Jsc6hz7xPa729L10Zx3QtTLjHnD7m612HsNvqS9PRRidq5fDNG07l1CIFsld7751sR_t4ltC-Ep-swKpUX0d7GUzoxYC8i0ikfMpwH7Xfagy0OBH3iLkedHM1in-zaB-hUifdD5X5gQKW-6tvqg"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent"></div>
+<div class="absolute bottom-4 left-4 right-4 flex justify-between items-end">
+<div>
+<span class="bg-tertiary-fixed text-on-tertiary-fixed px-2 py-0.5 rounded text-[8px] font-black uppercase mb-1 inline-block">MOST POPULAR</span>
+<h3 class="text-lg font-bold text-on-primary">METU Tennis Center</h3>
+</div>
+<span class="text-on-primary text-lg font-black">₺280</span>
+</div>
+</div>
+<div class="px-6 py-4 flex items-center justify-between">
+<div class="flex -space-x-2">
+<img alt="user" class="w-8 h-8 rounded-full border-2 border-surface-container-lowest" data-alt="profile portrait of a tennis player" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD6CfeT7MQX73obJ3gvZOil6jFl7VxttHzO9UvujnJeRJgAZ9fq6ubK4GuuhENj9dne2C1vAZESHKuYR3vd5Mhw7ip1KfbS0uMhfm_skSHQfnkf8fa50zgLEQ678nkj3XDklaieirYQrKoRZ-1UZp29hJiWFh2D4vPcrDwhMOgeWa1kkESfZARNJeM0a_FyYxOyiYYdTFt3WcSA3QbWiCEUBlKMCHcpR4_VUHd4Vlf9N1klYSwb2fqstM0N5zAa2g2Z7RqXEhLjpVza"/>
+<img alt="user" class="w-8 h-8 rounded-full border-2 border-surface-container-lowest" data-alt="profile portrait of a female athlete" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAwpDH4y37Ta_hr4h_OMqrroD_tqG1vslaXyYIyFQ7T1KUoWwCIYtd5-JWZFqedb9IqdqIV_VqUnQwtuCboTW0VxNip_Rx8_cbQvGrZRduKn79vBOE2Su4KvsCCq56q-_l8F52pQXl0q1aqkxPXigi7Wc1iVpn-hlkm0qRbrnJjPM9_fHJl00T2VA5Qp5OHk2Z55Dgk5aQ3xGKRMOtb9YGwnSRsaWM3VYZZzMQmp2_JNGqcs5wX6QCVN8bSe-Kmw-0YIRrZWt2ZwxiZ"/>
+<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-[10px] font-bold text-on-surface-variant border-2 border-surface-container-lowest">+12</div>
+</div>
+<span class="text-[10px] font-bold text-primary tracking-widest uppercase">14 COURTS AVAILABLE</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md z-50 rounded-t-3xl border-t border-slate-200/15 dark:border-slate-800/15 shadow-[0_-12px_32px_-4px_rgba(18,28,44,0.08)]">
+<a class="flex flex-col items-center justify-center text-[#121c2c] dark:text-slate-400 px-4 py-2 transition-all duration-300 ease-out hover:text-[#005c3a] dark:hover:text-emerald-300" href="#">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-['Inter'] text-[10px] uppercase tracking-widest font-bold mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#c3f400] bg-[#004228] rounded-xl px-4 py-2 transition-all duration-300 ease-out" href="#">
+<span class="material-symbols-outlined" data-icon="search" style="font-variation-settings: 'FILL' 1;">search</span>
+<span class="font-['Inter'] text-[10px] uppercase tracking-widest font-bold mt-1">Search</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#121c2c] dark:text-slate-400 px-4 py-2 transition-all duration-300 ease-out hover:text-[#005c3a] dark:hover:text-emerald-300" href="#">
+<span class="material-symbols-outlined" data-icon="event_available">event_available</span>
+<span class="font-['Inter'] text-[10px] uppercase tracking-widest font-bold mt-1">Bookings</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#121c2c] dark:text-slate-400 px-4 py-2 transition-all duration-300 ease-out hover:text-[#005c3a] dark:hover:text-emerald-300" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-['Inter'] text-[10px] uppercase tracking-widest font-bold mt-1">Profile</span>
+</a>
+</nav>
+</body></html>
