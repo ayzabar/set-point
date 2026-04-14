@@ -7,6 +7,8 @@ const fallback: PendingSlot = {
   startTime: '09:00',
   endTime: '11:00',
   price: 400,
+  courtId: '',
+  rawDate: '',
 };
 
 const details = (slot: PendingSlot) => [

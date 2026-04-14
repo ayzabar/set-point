@@ -7,6 +7,9 @@ export interface PendingSlot {
   startTime: string;
   endTime: string;
   price: number;
+  // Fields needed for API calls
+  courtId: string;
+  rawDate: string; // YYYY-MM-DD format for the API
 }
 
 interface BookingStore {

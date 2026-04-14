@@ -1,4 +1,19 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
 export function HeroSection() {
+  const [city, setCity] = useState('');
+  const navigate = useNavigate();
+
+  const handleSearch = () => {
+    const trimmed = city.trim();
+    if (trimmed) {
+      navigate(`/search?city=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate('/search');
+    }
+  };
+
   return (
     <section className="relative h-[870px] min-h-[600px] flex items-center justify-center overflow-hidden bg-slate-950">
       <div className="absolute inset-0 z-0">
@@ -26,6 +41,9 @@ export function HeroSection() {
               className="w-full bg-transparent border-none focus:ring-0 text-on-surface font-medium placeholder:text-outline"
               placeholder="City or District"
               type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             />
           </div>
 
@@ -40,7 +58,10 @@ export function HeroSection() {
             />
           </div>
 
-          <button className="bg-tertiary-fixed text-on-tertiary-fixed font-black px-10 py-4 rounded-xl flex items-center justify-center gap-2 hover:brightness-110 active:scale-95 transition-all">
+          <button
+            onClick={handleSearch}
+            className="bg-tertiary-fixed text-on-tertiary-fixed font-black px-10 py-4 rounded-xl flex items-center justify-center gap-2 hover:brightness-110 active:scale-95 transition-all"
+          >
             <span className="material-symbols-outlined">search</span>
             Find Courts
           </button>

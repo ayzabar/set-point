@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import type { Tenant } from '../types';
 
 interface SearchResultCardProps {
@@ -15,8 +16,11 @@ export function SearchResultCard({
   highlighted = false,
   verified = false,
 }: SearchResultCardProps) {
+  const navigate = useNavigate();
+
   return (
     <div
+      onClick={() => navigate(`/club/${tenant.id}`)}
       className={`group bg-surface-container-lowest p-4 rounded-xl sunlight-shadow hover:bg-surface-bright transition-all cursor-pointer ${
         highlighted ? 'border-l-4 border-tertiary-fixed' : ''
       }`}

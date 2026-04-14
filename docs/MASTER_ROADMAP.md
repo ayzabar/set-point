@@ -25,9 +25,9 @@ This document outlines the end-to-end execution plan for the SetPoint project. W
 
 ## Phase 6: Frontend API Integration & Routing
 - [x] **Task 15:** Axios & React Query Configuration, Login Modal, Zustand Auth.
-- [ ] **Task 16:** Real Data Wiring (Search, Clubs, Courts read APIs).
-- [ ] **Task 17:** Booking Flow (Availability Grid & Redis `lock`/`confirm` integration).
-- [ ] **Task 18:** Tenant Dashboard Connections (`/tenant/stats`, `/tenant/bookings`).
+- [x] **Task 16:** Real Data Wiring (Search, Clubs, Courts read APIs).
+- [x] **Task 17:** Booking Flow (Availability Grid & Redis `lock`/`confirm` integration).
+- [x] **Task 18:** Tenant Dashboard Connections (`/tenant/stats`, `/tenant/bookings`).
 
 ## Phase 7: Backend Initialization & DB Setup
 - [x] **Task 10:** Initialize Go, Postgres, Redis, and sqlc. (`docs/tasks/10_backend_init.md`)

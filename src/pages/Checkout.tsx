@@ -1,11 +1,25 @@
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { TopNavBar } from '../components/TopNavBar';
 import { Footer } from '../components/Footer';
 import { CheckoutHeader } from './Checkout/CheckoutHeader';
 import { PaymentForm } from './Checkout/PaymentForm';
 import { BillingAddress } from './Checkout/BillingAddress';
 import { OrderSummary } from './Checkout/OrderSummary';
+import { useBookingStore } from '../store/useBookingStore';
 
 export default function Checkout() {
+  const navigate = useNavigate();
+  const pendingSlot = useBookingStore((s) => s.pendingSlot);
+
+  useEffect(() => {
+    if (!pendingSlot) {
+      navigate('/', { replace: true });
+    }
+  }, [pendingSlot, navigate]);
+
+  if (!pendingSlot) return null;
+
   return (
     <div className="bg-surface font-body text-on-surface antialiased">
       <TopNavBar variant="checkout" />

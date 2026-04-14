@@ -1,37 +1,20 @@
-interface Court {
-  id: number;
-  name: string;
-}
+import { useMemo } from 'react';
+import { useTenantBookings, type TenantBooking } from '../../api/hooks';
 
 type EventType = 'match' | 'maintenance' | 'training';
 
-interface CourtEvent {
-  id: number;
-  title: string;
-  subtitle: string;
-  courtId: number;
-  startHour: number; // 8 = 08:00, 9 = 09:00, etc.
-  type: EventType;
+interface CourtColumn {
+  name: string;
 }
 
-const courts: Court[] = [
-  { id: 1, name: 'Court 1' },
-  { id: 2, name: 'Court 2' },
-  { id: 3, name: 'Court 3' },
-  { id: 4, name: 'Court 4' },
-  { id: 5, name: 'Court 5' },
-];
-
-const events: CourtEvent[] = [
-  { id: 1, title: 'Roger Federer', subtitle: 'Single Match', courtId: 1, startHour: 8, type: 'match' },
-  { id: 2, title: 'Maintenance', subtitle: '', courtId: 3, startHour: 8, type: 'maintenance' },
-  { id: 3, title: 'Serena Williams', subtitle: 'Private Lesson', courtId: 2, startHour: 9, type: 'match' },
-  { id: 4, title: 'Novak Djokovic', subtitle: 'Training', courtId: 4, startHour: 9, type: 'match' },
-  { id: 5, title: 'Active Session', subtitle: 'R. Nadal', courtId: 1, startHour: 10, type: 'training' },
-  { id: 6, title: 'Club Tournament', subtitle: 'Semi-Finals', courtId: 5, startHour: 10, type: 'match' },
-];
-
-const timeSlots = [8, 9, 10];
+interface CourtEvent {
+  id: string;
+  title: string;
+  subtitle: string;
+  courtName: string;
+  startHour: number;
+  type: EventType;
+}
 
 const eventStyles: Record<EventType, { bg: string; border: string; titleColor: string; subtitleColor: string }> = {
   match: {
@@ -60,16 +43,60 @@ function formatHour(hour: number): string {
   return `${display.toString().padStart(2, '0')}:00 ${suffix}`;
 }
 
+function mapBookingToEvent(b: TenantBooking): CourtEvent {
+  const date = new Date(b.start_time);
+  const hour = date.getUTCHours();
+
+  let type: EventType = 'match';
+  if (b.status === 'MAINTENANCE') type = 'maintenance';
+
+  return {
+    id: b.booking_id,
+    title: b.status === 'MAINTENANCE' ? 'Maintenance' : b.user_name,
+    subtitle: b.status === 'MAINTENANCE' ? '' : b.status,
+    courtName: b.court_name,
+    startHour: hour,
+    type,
+  };
+}
+
+const TIME_SLOTS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+
 export function CalendarGrid() {
-  const getEvent = (courtId: number, hour: number) =>
-    events.find((e) => e.courtId === courtId && e.startHour === hour);
+  const { data: bookings, isLoading } = useTenantBookings();
+
+  const { courts, events, activeSlots } = useMemo(() => {
+    if (!bookings || bookings.length === 0) {
+      return { courts: [] as CourtColumn[], events: [] as CourtEvent[], activeSlots: TIME_SLOTS.slice(0, 3) };
+    }
+
+    const evts = bookings.map(mapBookingToEvent);
+    const courtNames = [...new Set(evts.map((e) => e.courtName))].sort();
+    const courtCols: CourtColumn[] = courtNames.map((name) => ({ name }));
+
+    // Only show hours that have at least one event, plus adjacent context
+    const hoursWithEvents = new Set(evts.map((e) => e.startHour));
+    let minHour = Math.min(...hoursWithEvents);
+    let maxHour = Math.max(...hoursWithEvents);
+    minHour = Math.max(8, minHour);
+    maxHour = Math.min(21, maxHour + 1);
+    const slots = TIME_SLOTS.filter((h) => h >= minHour && h <= maxHour);
+
+    return { courts: courtCols, events: evts, activeSlots: slots.length > 0 ? slots : TIME_SLOTS.slice(0, 3) };
+  }, [bookings]);
+
+  const getEvent = (courtName: string, hour: number) =>
+    events.find((e) => e.courtName === courtName && e.startHour === hour);
+
+  const today = new Date();
+  const dateLabel = today.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
   return (
     <div className="bg-surface-container-lowest rounded-3xl overflow-hidden shadow-sm">
       {/* Calendar Header */}
       <div className="px-8 py-6 bg-white flex items-center justify-between border-b border-surface-container-low">
         <div className="flex items-center gap-6">
-          <h3 className="text-lg font-bold text-primary">April 24, 2024</h3>
+          <h3 className="text-lg font-bold text-primary">{dateLabel}</h3>
           <div className="flex items-center bg-surface-container-low rounded-lg p-1">
             <button className="p-2 hover:bg-white rounded-md transition-all">
               <span className="material-symbols-outlined text-sm">chevron_left</span>
@@ -92,61 +119,73 @@ export function CalendarGrid() {
         </div>
       </div>
 
-      {/* Grid */}
-      <div className="relative overflow-x-auto no-scrollbar">
-        {/* Column Headers */}
-        <div className="min-w-[800px] grid grid-cols-6 border-b border-surface-container-low">
-          <div className="p-4 border-r border-surface-container-low bg-surface-container-low/30" />
-          {courts.map((court) => (
-            <div
-              key={court.id}
-              className="p-4 border-r border-surface-container-low last:border-r-0 text-center"
-            >
-              <p className="text-[10px] font-bold text-secondary uppercase">{court.name}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Time Rows */}
-        <div className="min-w-[800px] divide-y divide-surface-container-low">
-          {timeSlots.map((hour) => (
-            <div key={hour} className="grid grid-cols-6 h-24">
-              {/* Time Label */}
-              <div className="p-4 border-r border-surface-container-low text-[10px] font-bold text-secondary text-right pr-6">
-                {formatHour(hour)}
+      {isLoading ? (
+        <div className="p-12 text-center text-secondary">Loading schedule...</div>
+      ) : courts.length === 0 ? (
+        <div className="p-12 text-center text-secondary">No bookings found for this period.</div>
+      ) : (
+        <div className="relative overflow-x-auto no-scrollbar">
+          {/* Column Headers */}
+          <div
+            className="min-w-[800px] grid border-b border-surface-container-low"
+            style={{ gridTemplateColumns: `80px repeat(${courts.length}, 1fr)` }}
+          >
+            <div className="p-4 border-r border-surface-container-low bg-surface-container-low/30" />
+            {courts.map((court) => (
+              <div
+                key={court.name}
+                className="p-4 border-r border-surface-container-low last:border-r-0 text-center"
+              >
+                <p className="text-[10px] font-bold text-secondary uppercase">{court.name}</p>
               </div>
+            ))}
+          </div>
 
-              {/* Court Cells */}
-              {courts.map((court, idx) => {
-                const event = getEvent(court.id, hour);
-                const isLast = idx === courts.length - 1;
+          {/* Time Rows */}
+          <div className="min-w-[800px] divide-y divide-surface-container-low">
+            {activeSlots.map((hour) => (
+              <div
+                key={hour}
+                className="h-24"
+                style={{ display: 'grid', gridTemplateColumns: `80px repeat(${courts.length}, 1fr)` }}
+              >
+                {/* Time Label */}
+                <div className="p-4 border-r border-surface-container-low text-[10px] font-bold text-secondary text-right pr-6">
+                  {formatHour(hour)}
+                </div>
 
-                return (
-                  <div
-                    key={court.id}
-                    className={`p-2 ${!isLast ? 'border-r border-surface-container-low' : ''} relative group cursor-pointer hover:bg-surface-bright transition-colors`}
-                  >
-                    {event && (
-                      <div
-                        className={`absolute inset-1 ${eventStyles[event.type].bg} border-l-4 ${eventStyles[event.type].border} rounded-md p-2`}
-                      >
-                        <p className={`text-[11px] font-bold ${eventStyles[event.type].titleColor}`}>
-                          {event.title}
-                        </p>
-                        {event.subtitle && (
-                          <p className={`text-[9px] ${eventStyles[event.type].subtitleColor}`}>
-                            {event.subtitle}
+                {/* Court Cells */}
+                {courts.map((court, idx) => {
+                  const event = getEvent(court.name, hour);
+                  const isLast = idx === courts.length - 1;
+
+                  return (
+                    <div
+                      key={court.name}
+                      className={`p-2 ${!isLast ? 'border-r border-surface-container-low' : ''} relative group cursor-pointer hover:bg-surface-bright transition-colors`}
+                    >
+                      {event && (
+                        <div
+                          className={`absolute inset-1 ${eventStyles[event.type].bg} border-l-4 ${eventStyles[event.type].border} rounded-md p-2`}
+                        >
+                          <p className={`text-[11px] font-bold ${eventStyles[event.type].titleColor}`}>
+                            {event.title}
                           </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
+                          {event.subtitle && (
+                            <p className={`text-[9px] ${eventStyles[event.type].subtitleColor}`}>
+                              {event.subtitle}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

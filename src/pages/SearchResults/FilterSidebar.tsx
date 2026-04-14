@@ -1,54 +1,24 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { SearchResultCard } from '../../components/SearchResultCard';
-import type { Tenant } from '../../types';
+import { useSearchTenants } from '../../api/hooks';
 
 type SurfaceFilter = 'All' | 'Clay' | 'Hard' | 'Grass';
 
-const mockTenants: (Tenant & {
-  price: number;
-  ratingLabel: string;
-  highlighted?: boolean;
-  verified?: boolean;
-})[] = [
-  {
-    id: '1',
-    name: 'Ankara Tennis Club',
-    address: 'Çankaya',
-    city: 'Ankara',
-    rating: 8.9,
-    imageUrl:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuCtVOH61Tmw0s2uc9L0ZglkpVrkR-XDmqL4m2QuxoNxqVsJqhUygj3SuXAcc5EZc-d94mOfINMUkpwKoFWqJivfC1tS5RUkIJYOtco7uL83pi4D9NNbCbC0fnFblVx2bUocfc5b2TDYuFGUuxyw3-tT3ugaiyASAXT_07oiL8v1RExc7mafDLK_LvP7avXszCgBbt6nHLzKQbD5Rfr7iznF_fpXaNRAL61tbVjOeCmWnp3EVZ1NCo3dlYrB1g4Jy1CSIOvEK5NmN-FP',
-    price: 350,
-    ratingLabel: '8.9 Very Good',
-  },
-  {
-    id: '2',
-    name: 'Bilkent Sports International',
-    address: 'Bilkent',
-    city: 'Ankara',
-    rating: 9.4,
-    imageUrl:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuAouDntGIwAZjZL8IxFWOXWQZV4ahKe-4fw29oEj1kwZkIlPpGUHlfq8sunA5Xv7vIxQ1gzdc-zUksdukD9X27MDruNjLAFvN1csahmehUhXnt0pFPEElInQM-u1VF25GrgQz_GmbBkJSAWvZsPWyvwcAg3NBRD8gCbdvGIRoOUs8EejCfujqXTNWju6kaIfBovMyMUm03eOTJjLTWlPGX4CoV7UzE1k0HitSnVZvlVrTuecc3sZhrKTnqpq3E3NI7NrU9x8laPksyX',
-    price: 450,
-    ratingLabel: '9.4 Exceptional',
-    highlighted: true,
-    verified: true,
-  },
-  {
-    id: '3',
-    name: 'METU Tennis Courts',
-    address: 'ODTÜ Campus',
-    city: 'Ankara',
-    rating: 8.2,
-    imageUrl:
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuDnQVpLYG-_pma9uTZ35Z1vLRGmto3kV__5CE8vXt4xtHbrStL_0QJgZQ54Ywe8c4ppKvlGM6Rc4dARlsQL8LhYrF5k4ndxoL1LUiKlxrJTD7fYvaNmgxokzNhQO9mVekSW1m5FxdWCrBK33pGeXFAJR3ehVqmnb7GkdnQ5YP7xZcz_Qd61zbuTYiCbUKKQ7DuIAD9dqshz_CTjxH0K5BVIijPpONQnBMHmPH5IrGs2ctgGR_A02_S93du5Wfs8c1GXYyLGBgIbX06Y',
-    price: 200,
-    ratingLabel: '8.2 Good',
-  },
-];
+function ratingLabel(rating: number): string {
+  if (rating >= 9) return `${rating} Exceptional`;
+  if (rating >= 8) return `${rating} Very Good`;
+  if (rating >= 7) return `${rating} Good`;
+  return `${rating}`;
+}
 
 export function FilterSidebar() {
-  const [searchQuery, setSearchQuery] = useState('Ankara, Turkey');
+  const [searchParams] = useSearchParams();
+  const city = searchParams.get('city') || undefined;
+
+  const { data: tenants, isLoading } = useSearchTenants(city);
+
+  const [searchQuery, setSearchQuery] = useState(city ?? '');
   const [surfaceType, setSurfaceType] = useState<SurfaceFilter>('Clay');
   const [priceRange, setPriceRange] = useState(500);
 
@@ -58,10 +28,12 @@ export function FilterSidebar() {
     <aside className="w-full md:w-[420px] bg-surface-container-low p-6 h-auto md:h-[calc(100vh-80px)] overflow-y-auto">
       <div className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-on-surface mb-2">
-          Tennis Courts in Ankara
+          Tennis Courts{city ? ` in ${city}` : ''}
         </h1>
         <p className="text-sm text-secondary font-medium uppercase tracking-wider">
-          {mockTenants.length} Premium Courts Found
+          {isLoading
+            ? 'Searching...'
+            : `${tenants?.length ?? 0} Courts Found`}
         </p>
       </div>
 
@@ -74,10 +46,7 @@ export function FilterSidebar() {
           className="w-full bg-surface-container-lowest border-none focus:ring-0 focus:border-b-2 focus:border-tertiary-fixed pl-12 pr-4 py-4 rounded-xl sunlight-shadow text-on-surface font-medium"
           type="text"
           value={searchQuery}
-          onChange={(e) => {
-            setSearchQuery(e.target.value);
-            console.log('[Filter] Search:', e.target.value);
-          }}
+          onChange={(e) => setSearchQuery(e.target.value)}
         />
       </div>
 
@@ -92,10 +61,7 @@ export function FilterSidebar() {
             {surfaceOptions.map((surface) => (
               <button
                 key={surface}
-                onClick={() => {
-                  setSurfaceType(surface);
-                  console.log('[Filter] Surface:', surface);
-                }}
+                onClick={() => setSurfaceType(surface)}
                 className={`px-4 py-2 rounded-full text-xs font-bold transition-all border ${
                   surfaceType === surface
                     ? 'bg-tertiary-fixed text-on-tertiary-fixed border-transparent'
@@ -120,10 +86,7 @@ export function FilterSidebar() {
               min={100}
               type="range"
               value={priceRange}
-              onChange={(e) => {
-                setPriceRange(Number(e.target.value));
-                console.log('[Filter] Price:', e.target.value);
-              }}
+              onChange={(e) => setPriceRange(Number(e.target.value))}
             />
             <div className="flex justify-between mt-2 text-xs font-medium text-secondary">
               <span>100 ₺</span>
@@ -134,16 +97,22 @@ export function FilterSidebar() {
 
         {/* Result Cards */}
         <div className="pt-4 space-y-4">
-          {mockTenants.map((t) => (
+          {isLoading && (
+            <p className="text-center text-secondary py-8">Loading...</p>
+          )}
+          {tenants?.map((t) => (
             <SearchResultCard
               key={t.id}
               tenant={t}
-              price={t.price}
-              ratingLabel={t.ratingLabel}
-              highlighted={t.highlighted}
-              verified={t.verified}
+              price={350}
+              ratingLabel={ratingLabel(t.rating)}
             />
           ))}
+          {!isLoading && tenants?.length === 0 && (
+            <p className="text-center text-secondary py-8">
+              No courts found{city ? ` in ${city}` : ''}.
+            </p>
+          )}
         </div>
       </div>
     </aside>

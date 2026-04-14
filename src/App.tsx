@@ -5,6 +5,7 @@ import ClubDetail from './pages/ClubDetail';
 import Checkout from './pages/Checkout';
 import BookingConfirmed from './pages/BookingConfirmed';
 import ClubOwnerDashboard from './pages/ClubOwnerDashboard';
+import { ProtectedRoute } from './components/ProtectedRoute';
 
 function App() {
   return (
@@ -15,7 +16,14 @@ function App() {
         <Route path="/club/:id" element={<ClubDetail />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/booking-confirmed" element={<BookingConfirmed />} />
-        <Route path="/admin/dashboard" element={<ClubOwnerDashboard />} />
+        <Route
+          path="/admin/dashboard"
+          element={
+            <ProtectedRoute roles={['TENANT', 'ADMIN']}>
+              <ClubOwnerDashboard />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );

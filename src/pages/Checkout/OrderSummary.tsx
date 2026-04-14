@@ -1,16 +1,20 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBookingStore, type PendingSlot } from '../../store/useBookingStore';
+import { useConfirmBooking } from '../../api/hooks';
 
 const SERVICE_FEE = 35;
 const VAT_RATE = 0.18;
 
 const fallbackSlot: PendingSlot = {
-  clubName: 'Hatay Court Palace',
-  courtName: 'Court 1',
-  date: 'Saturday, Oct 12',
-  startTime: '10:00 AM',
-  endTime: '11:00 AM',
-  price: 400,
+  clubName: 'Club',
+  courtName: 'Court',
+  date: '-',
+  startTime: '-',
+  endTime: '-',
+  price: 0,
+  courtId: '',
+  rawDate: '',
 };
 
 function formatPrice(n: number) {
@@ -20,15 +24,39 @@ function formatPrice(n: number) {
 export function OrderSummary() {
   const navigate = useNavigate();
   const pendingSlot = useBookingStore((s) => s.pendingSlot);
+  const clearPendingSlot = useBookingStore((s) => s.clearPendingSlot);
   const slot = pendingSlot ?? fallbackSlot;
+
+  const confirmMutation = useConfirmBooking();
+  const [error, setError] = useState<string | null>(null);
 
   const courtRental = slot.price;
   const vat = Math.round(courtRental * VAT_RATE);
   const total = courtRental + SERVICE_FEE + vat;
 
   const handlePay = () => {
-    console.log('[Checkout] Pay Now — navigating to confirmation', { slot, total });
-    navigate('/booking-confirmed');
+    if (!pendingSlot || !pendingSlot.courtId) return;
+
+    setError(null);
+
+    confirmMutation.mutate(
+      {
+        court_id: pendingSlot.courtId,
+        date: pendingSlot.rawDate,
+        start_time: pendingSlot.startTime,
+        end_time: pendingSlot.endTime,
+        payment_token: 'tok_mock',
+      },
+      {
+        onSuccess: () => {
+          clearPendingSlot();
+          navigate('/booking-confirmed');
+        },
+        onError: () => {
+          setError('Payment failed. Your lock may have expired. Please try again.');
+        },
+      },
+    );
   };
 
   return (
@@ -111,6 +139,13 @@ export function OrderSummary() {
               </button>
             </div>
 
+            {/* Error */}
+            {error && (
+              <p className="text-error text-sm font-medium text-center bg-error-container/20 p-3 rounded-lg">
+                {error}
+              </p>
+            )}
+
             {/* Total & Pay */}
             <div className="pt-4">
               <div className="flex justify-between items-end mb-8">
@@ -124,9 +159,10 @@ export function OrderSummary() {
 
               <button
                 onClick={handlePay}
-                className="w-full bg-tertiary-fixed hover:bg-tertiary-fixed-dim text-on-tertiary-fixed font-black text-lg py-5 rounded-lg transition-all active:scale-[0.98] flex items-center justify-center gap-3 group"
+                disabled={confirmMutation.isPending}
+                className="w-full bg-tertiary-fixed hover:bg-tertiary-fixed-dim text-on-tertiary-fixed font-black text-lg py-5 rounded-lg transition-all active:scale-[0.98] flex items-center justify-center gap-3 group disabled:opacity-50"
               >
-                <span>Pay Now</span>
+                <span>{confirmMutation.isPending ? 'Processing...' : 'Pay Now'}</span>
                 <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">
                   arrow_forward
                 </span>

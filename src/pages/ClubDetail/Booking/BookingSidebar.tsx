@@ -1,207 +1,202 @@
 import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { DateSelector } from './DateSelector';
 import { CourtSelector } from './CourtSelector';
 import { TimeSlotGrid } from './TimeSlotGrid';
 import { CheckoutSummary } from './CheckoutSummary';
 import { useBookingStore } from '../../../store/useBookingStore';
-import type { Court, TimeSlot } from '../../../types';
+import { useAuthStore } from '../../../store/useAuthStore';
+import { useTenantCourts, useTenantInfo, useCourtAvailability, useLockSlot } from '../../../api/hooks';
+import type { TimeSlot } from '../../../types';
 
-// ── Mock Data ────────────────────────────────────────────────
+// ── Helpers ─────────────────────────────────────────────────
 
-const mockDates = [
-  { dayLabel: 'Mon', dayNumber: 12, value: '2024-10-12' },
-  { dayLabel: 'Tue', dayNumber: 13, value: '2024-10-13' },
-  { dayLabel: 'Wed', dayNumber: 14, value: '2024-10-14' },
-  { dayLabel: 'Thu', dayNumber: 15, value: '2024-10-15' },
-  { dayLabel: 'Fri', dayNumber: 16, value: '2024-10-16' },
-];
+function generateDates(): { dayLabel: string; dayNumber: number; value: string }[] {
+  const days: { dayLabel: string; dayNumber: number; value: string }[] = [];
+  const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const today = new Date();
 
-const mockCourts: Court[] = [
-  {
-    id: 'court-1',
-    tenantId: 'club-1',
-    name: 'Court 1',
-    surfaceType: 'CLAY',
-    isIndoor: false,
-  },
-  {
-    id: 'court-2',
-    tenantId: 'club-1',
-    name: 'Court 2',
-    surfaceType: 'HARD',
-    isIndoor: true,
-  },
-];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    days.push({
+      dayLabel: labels[d.getDay()],
+      dayNumber: d.getDate(),
+      value: `${yyyy}-${mm}-${dd}`,
+    });
+  }
+  return days;
+}
 
-const mockSlotsByCourt: Record<string, TimeSlot[]> = {
-  'court-1': [
-    {
-      id: 'slot-1',
-      courtId: 'court-1',
-      startTime: '08:00',
-      endTime: '09:00',
-      price: 25,
-      status: 'PENDING',
-    },
-    {
-      id: 'slot-2',
-      courtId: 'court-1',
-      startTime: '09:00',
-      endTime: '10:00',
-      price: 25,
-      status: 'AVAILABLE',
-    },
-    {
-      id: 'slot-3',
-      courtId: 'court-1',
-      startTime: '10:00',
-      endTime: '11:00',
-      price: 25,
-      status: 'CONFIRMED',
-    },
-    {
-      id: 'slot-4',
-      courtId: 'court-1',
-      startTime: '11:00',
-      endTime: '12:00',
-      price: 25,
-      status: 'AVAILABLE',
-    },
-    {
-      id: 'slot-5',
-      courtId: 'court-1',
-      startTime: '12:00',
-      endTime: '13:00',
-      price: 28,
-      status: 'AVAILABLE',
-    },
-    {
-      id: 'slot-6',
-      courtId: 'court-1',
-      startTime: '13:00',
-      endTime: '14:00',
-      price: 25,
-      status: 'AVAILABLE',
-    },
-  ],
-  'court-2': [
-    {
-      id: 'slot-7',
-      courtId: 'court-2',
-      startTime: '08:00',
-      endTime: '09:00',
-      price: 30,
-      status: 'AVAILABLE',
-    },
-    {
-      id: 'slot-8',
-      courtId: 'court-2',
-      startTime: '09:00',
-      endTime: '10:00',
-      price: 30,
-      status: 'CONFIRMED',
-    },
-    {
-      id: 'slot-9',
-      courtId: 'court-2',
-      startTime: '10:00',
-      endTime: '11:00',
-      price: 30,
-      status: 'AVAILABLE',
-    },
-    {
-      id: 'slot-10',
-      courtId: 'court-2',
-      startTime: '11:00',
-      endTime: '12:00',
-      price: 35,
-      status: 'PENDING',
-    },
-    {
-      id: 'slot-11',
-      courtId: 'court-2',
-      startTime: '12:00',
-      endTime: '13:00',
-      price: 30,
-      status: 'AVAILABLE',
-    },
-  ],
-};
+const DEFAULT_PRICE = 150;
 
-// ── Component ────────────────────────────────────────────────
+// ── Component ───────────────────────────────────────────────
 
 export function BookingSidebar() {
+  const { id: tenantId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const setPendingSlot = useBookingStore((s) => s.setPendingSlot);
+  const user = useAuthStore((s) => s.user);
 
-  const [selectedDate, setSelectedDate] = useState('2024-10-12');
-  const [selectedCourtId, setSelectedCourtId] = useState('court-1');
-  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  const dates = useMemo(() => generateDates(), []);
+  const [selectedDate, setSelectedDate] = useState(dates[0].value);
+  const [selectedCourtId, setSelectedCourtId] = useState<string | null>(null);
+  const [selectedSlotStartTime, setSelectedSlotStartTime] = useState<string | null>(null);
+  const [lockError, setLockError] = useState<string | null>(null);
+  const [showLoginHint, setShowLoginHint] = useState(false);
 
-  const currentSlots = mockSlotsByCourt[selectedCourtId] ?? [];
-  const selectedCourt = mockCourts.find((c) => c.id === selectedCourtId);
-  const selectedDateObj = mockDates.find((d) => d.value === selectedDate);
+  // Tenant & courts
+  const { data: tenant } = useTenantInfo(tenantId!);
+  const { data: courts } = useTenantCourts(tenantId!);
+
+  // Auto-select first court when courts load
+  const activeCourtId = selectedCourtId ?? courts?.[0]?.id ?? '';
+
+  // Availability
+  const { data: availability, isLoading: slotsLoading } = useCourtAvailability(activeCourtId, selectedDate);
+
+  // Map backend slots to the TimeSlot shape expected by TimeSlotGrid
+  const currentSlots: TimeSlot[] = useMemo(() => {
+    if (!availability) return [];
+    return availability.map((s, i) => ({
+      id: `${activeCourtId}-${s.startTime}-${i}`,
+      courtId: activeCourtId,
+      startTime: s.startTime,
+      endTime: s.endTime,
+      price: DEFAULT_PRICE,
+      status: s.status,
+    }));
+  }, [availability, activeCourtId]);
 
   const selectedPrice = useMemo(() => {
-    if (!selectedSlotId) return null;
-    const slot = currentSlots.find((s) => s.id === selectedSlotId);
+    if (!selectedSlotStartTime) return null;
+    const slot = currentSlots.find((s) => s.startTime === selectedSlotStartTime);
     return slot ? slot.price : null;
-  }, [selectedSlotId, currentSlots]);
+  }, [selectedSlotStartTime, currentSlots]);
+
+  // Lock mutation
+  const lockMutation = useLockSlot();
 
   const handleDateChange = (date: string) => {
     setSelectedDate(date);
-    setSelectedSlotId(null);
+    setSelectedSlotStartTime(null);
+    setLockError(null);
   };
 
   const handleCourtChange = (courtId: string) => {
     setSelectedCourtId(courtId);
-    setSelectedSlotId(null);
+    setSelectedSlotStartTime(null);
+    setLockError(null);
   };
 
   const handleSlotSelect = (slotId: string) => {
-    setSelectedSlotId((prev) => (prev === slotId ? null : slotId));
+    const slot = currentSlots.find((s) => s.id === slotId);
+    if (!slot || slot.status !== 'AVAILABLE') return;
+    setSelectedSlotStartTime((prev) => (prev === slot.startTime ? null : slot.startTime));
+    setLockError(null);
+    setShowLoginHint(false);
   };
 
   const handleProceed = () => {
-    const slot = currentSlots.find((s) => s.id === selectedSlotId);
+    if (!selectedSlotStartTime) return;
+
+    // Login gate
+    if (!user) {
+      setShowLoginHint(true);
+      return;
+    }
+
+    const slot = currentSlots.find((s) => s.startTime === selectedSlotStartTime);
     if (!slot) return;
 
-    setPendingSlot({
-      clubName: 'Grand Slam Elite Club',
-      courtName: selectedCourt?.name ?? 'Court',
-      date: selectedDateObj
-        ? `${selectedDateObj.dayLabel}, Oct ${selectedDateObj.dayNumber}`
-        : selectedDate,
-      startTime: slot.startTime,
-      endTime: slot.endTime,
-      price: slot.price,
-    });
+    const selectedCourt = courts?.find((c) => c.id === activeCourtId);
+    const selectedDateObj = dates.find((d) => d.value === selectedDate);
 
-    navigate('/checkout');
+    setLockError(null);
+
+    lockMutation.mutate(
+      {
+        court_id: activeCourtId,
+        date: selectedDate,
+        start_time: slot.startTime,
+      },
+      {
+        onSuccess: () => {
+          setPendingSlot({
+            clubName: tenant?.name ?? 'Club',
+            courtName: selectedCourt?.name ?? 'Court',
+            date: selectedDateObj
+              ? `${selectedDateObj.dayLabel}, ${selectedDateObj.dayNumber}`
+              : selectedDate,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+            price: slot.price,
+            courtId: activeCourtId,
+            rawDate: selectedDate,
+          });
+          navigate('/checkout');
+        },
+        onError: (err) => {
+          if ((err as any)?.response?.status === 409) {
+            setLockError('Sorry, this slot was just taken!');
+          } else {
+            setLockError('Could not reserve the slot. Please try again.');
+          }
+        },
+      },
+    );
   };
+
+  const selectedSlotId = selectedSlotStartTime
+    ? currentSlots.find((s) => s.startTime === selectedSlotStartTime)?.id ?? null
+    : null;
 
   return (
     <div className="sticky top-28 bg-surface-container-lowest rounded-xl p-6 shadow-sm border border-outline-variant/10 space-y-8">
       <DateSelector
-        dates={mockDates}
+        dates={dates}
         selectedDate={selectedDate}
         onSelect={handleDateChange}
       />
 
-      <CourtSelector
-        courts={mockCourts}
-        selectedCourtId={selectedCourtId}
-        onSelect={handleCourtChange}
-      />
+      {courts && courts.length > 0 && (
+        <CourtSelector
+          courts={courts}
+          selectedCourtId={activeCourtId}
+          onSelect={handleCourtChange}
+        />
+      )}
 
-      <TimeSlotGrid
-        slots={currentSlots}
-        selectedSlotId={selectedSlotId}
-        onSelect={handleSlotSelect}
-      />
+      {slotsLoading ? (
+        <p className="text-center text-secondary py-8">Loading slots...</p>
+      ) : currentSlots.length > 0 ? (
+        <TimeSlotGrid
+          slots={currentSlots}
+          selectedSlotId={selectedSlotId}
+          onSelect={handleSlotSelect}
+        />
+      ) : (
+        <p className="text-center text-secondary py-8">No courts available yet.</p>
+      )}
 
-      <CheckoutSummary selectedPrice={selectedPrice} onProceed={handleProceed} />
+      {lockError && (
+        <p className="text-error text-sm font-medium text-center">{lockError}</p>
+      )}
+
+      {showLoginHint && (
+        <p className="text-primary text-sm font-medium text-center">
+          Please sign in to book a court.
+        </p>
+      )}
+
+      <CheckoutSummary
+        selectedPrice={selectedPrice}
+        onProceed={handleProceed}
+        loading={lockMutation.isPending}
+      />
     </div>
   );
 }
