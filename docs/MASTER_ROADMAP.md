@@ -23,9 +23,11 @@ This document outlines the end-to-end execution plan for the SetPoint project. W
 - [x] **Task 06:** Tenant Dashboard (`ui_raw_html/club_owner_dashboard`)
   - Migrate the complex admin view, court schedule tables, and revenue metrics.
 
-## Phase 6: Frontend Routing & Demo Wiring (Deferred)
-- [ ] **Task 07:** Global Navigation (`react-router-dom`)
-  - Note: Connect all isolated frontend buttons (`<Link to="...">` & `useNavigate()`). Postponed until after backend integration.
+## Phase 6: Frontend API Integration & Routing
+- [x] **Task 15:** Axios & React Query Configuration, Login Modal, Zustand Auth.
+- [ ] **Task 16:** Real Data Wiring (Search, Clubs, Courts read APIs).
+- [ ] **Task 17:** Booking Flow (Availability Grid & Redis `lock`/`confirm` integration).
+- [ ] **Task 18:** Tenant Dashboard Connections (`/tenant/stats`, `/tenant/bookings`).
 
 ## Phase 7: Backend Initialization & DB Setup
 - [x] **Task 10:** Initialize Go, Postgres, Redis, and sqlc. (`docs/tasks/10_backend_init.md`)
