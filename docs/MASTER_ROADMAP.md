@@ -40,6 +40,6 @@ This document outlines the end-to-end execution plan for the SetPoint project. W
 - [x] **Task 13:** Redis Locks, Availability checking, and Checkout endpoint.
 
 ## Phase 11: Tenant Dashboard APIs
-- [ ] **Task 14:** Revenue aggregations and court management.
+- [x] **Task 14:** Revenue aggregations and court management.
 
 > Note: For deep technical context on the Go architecture, always refer to [docs/BACKEND_ROADMAP.md](BACKEND_ROADMAP.md).

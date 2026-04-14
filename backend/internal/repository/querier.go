@@ -12,15 +12,20 @@ import (
 
 type Querier interface {
 	CreateBooking(ctx context.Context, arg CreateBookingParams) (Booking, error)
+	CreateMaintenanceBlock(ctx context.Context, arg CreateMaintenanceBlockParams) (Booking, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	GetBookingsForCourt(ctx context.Context, arg GetBookingsForCourtParams) ([]Booking, error)
 	GetConfirmedBookingsForCourtDate(ctx context.Context, arg GetConfirmedBookingsForCourtDateParams) ([]Booking, error)
+	GetMonthlyRevenue(ctx context.Context, arg GetMonthlyRevenueParams) (GetMonthlyRevenueRow, error)
+	GetTenantBookings(ctx context.Context, tenantID pgtype.UUID) ([]GetTenantBookingsRow, error)
+	GetTenantBookingsByStatus(ctx context.Context, arg GetTenantBookingsByStatusParams) ([]GetTenantBookingsByStatusRow, error)
 	GetTenantByID(ctx context.Context, id pgtype.UUID) (Tenant, error)
 	GetTenantsByCity(ctx context.Context, city string) ([]Tenant, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	ListCourtsByTenant(ctx context.Context, tenantID pgtype.UUID) ([]Court, error)
 	ListTenants(ctx context.Context) ([]Tenant, error)
+	VerifyCourtOwnership(ctx context.Context, arg VerifyCourtOwnershipParams) (pgtype.UUID, error)
 }
 
 var _ Querier = (*Queries)(nil)

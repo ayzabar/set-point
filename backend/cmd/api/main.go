@@ -60,10 +60,12 @@ func main() {
 	courtSvc := service.NewCourtService(queries)
 	authSvc := service.NewAuthService(queries, cfg.JWTSecret)
 	bookingSvc := service.NewBookingService(queries, pool, rdb)
+	dashboardSvc := service.NewDashboardService(queries)
 	tenantHandler := api.NewTenantHandler(tenantSvc)
 	courtHandler := api.NewCourtHandler(courtSvc)
 	authHandler := api.NewAuthHandler(authSvc)
 	bookingHandler := api.NewBookingHandler(bookingSvc)
+	dashboardHandler := api.NewDashboardHandler(dashboardSvc)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", healthHandler.Check)
@@ -84,6 +86,15 @@ func main() {
 			r.Get("/me", authHandler.Me)
 			r.Post("/bookings/lock", bookingHandler.Lock)
 			r.Post("/bookings/confirm", bookingHandler.Confirm)
+		})
+
+		// Tenant Dashboard (TENANT role only)
+		r.Group(func(r chi.Router) {
+			r.Use(appMiddleware.AuthMiddleware(authSvc))
+			r.Use(appMiddleware.RequireRole("TENANT", "ADMIN"))
+			r.Get("/tenant/stats", dashboardHandler.Stats)
+			r.Get("/tenant/bookings", dashboardHandler.Bookings)
+			r.Post("/tenant/courts/{courtID}/block", dashboardHandler.BlockCourt)
 		})
 	})
 
