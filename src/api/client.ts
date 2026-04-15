@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { useAuthStore } from '../store/useAuthStore';
 
 const client = axios.create({
   baseURL: 'http://localhost:8080/api/v1',
@@ -20,5 +21,16 @@ client.interceptors.request.use((config) => {
   }
   return config;
 });
+
+client.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      useAuthStore.getState().logout();
+      window.location.href = '/';
+    }
+    return Promise.reject(error);
+  },
+);
 
 export default client;

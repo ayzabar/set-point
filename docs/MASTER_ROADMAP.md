@@ -29,6 +29,9 @@ This document outlines the end-to-end execution plan for the SetPoint project. W
 - [x] **Task 17:** Booking Flow (Availability Grid & Redis `lock`/`confirm` integration).
 - [x] **Task 18:** Tenant Dashboard Connections (`/tenant/stats`, `/tenant/bookings`).
 
+## Phase 12: QA, Audit & Hardening (Final Phase)
+- [x] **Task 19:** Database constraints, Panic Recovery, Frontend 401 Interceptors, and Concurrency Stress Testing. (`docs/tasks/19_qa_hardening.md`)
+
 ## Phase 7: Backend Initialization & DB Setup
 - [x] **Task 10:** Initialize Go, Postgres, Redis, and sqlc. (`docs/tasks/10_backend_init.md`)
 
