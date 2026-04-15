@@ -31,8 +31,6 @@ function generateDates(): { dayLabel: string; dayNumber: number; value: string }
   return days;
 }
 
-const DEFAULT_PRICE = 150;
-
 // ── Component ───────────────────────────────────────────────
 
 export function BookingSidebar() {
@@ -66,7 +64,7 @@ export function BookingSidebar() {
       courtId: activeCourtId,
       startTime: s.startTime,
       endTime: s.endTime,
-      price: DEFAULT_PRICE,
+      price: s.price,
       status: s.status,
     }));
   }, [availability, activeCourtId]);
@@ -124,7 +122,7 @@ export function BookingSidebar() {
         start_time: slot.startTime,
       },
       {
-        onSuccess: () => {
+        onSuccess: (data) => {
           setPendingSlot({
             clubName: tenant?.name ?? 'Club',
             courtName: selectedCourt?.name ?? 'Court',
@@ -136,6 +134,7 @@ export function BookingSidebar() {
             price: slot.price,
             courtId: activeCourtId,
             rawDate: selectedDate,
+            clientSecret: data.client_secret,
           });
           navigate('/checkout');
         },

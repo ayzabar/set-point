@@ -1,6 +1,6 @@
 export function FeaturesDetail() {
   return (
-    <section className="py-24 bg-surface-container-low overflow-hidden relative">
+    <section id="how-it-works" className="py-24 bg-surface-container-low overflow-hidden relative">
       {/* Geometric SVG pattern */}
       <div className="absolute top-0 right-0 w-1/3 h-full opacity-5 pointer-events-none">
         <svg className="h-full w-full" viewBox="0 0 100 100">

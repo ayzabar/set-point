@@ -19,10 +19,19 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+	"github.com/stripe/stripe-go/v76"
 )
 
 func main() {
 	cfg := config.Load()
+
+	// Set Stripe API key
+	if cfg.StripeSecretKey != "" {
+		stripe.Key = cfg.StripeSecretKey
+		log.Println("Stripe API key configured")
+	} else {
+		log.Println("WARNING: STRIPE_SECRET_KEY not set")
+	}
 
 	// Connect to Postgres
 	ctx := context.Background()
@@ -49,7 +58,7 @@ func main() {
 	// Build router
 	r := chi.NewRouter()
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{"http://localhost:5173", "http://localhost:3000"},
+		AllowedOrigins:   cfg.CORSAllowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type"},
 		AllowCredentials: true,
@@ -69,10 +78,13 @@ func main() {
 	authSvc := service.NewAuthService(queries, cfg.JWTSecret)
 	bookingSvc := service.NewBookingService(queries, pool, rdb)
 	dashboardSvc := service.NewDashboardService(queries)
+	uploadSvc := service.NewUploadService(cfg.AWSRegion, cfg.AWSAccessKey, cfg.AWSSecretKey, cfg.AWSS3Bucket, cfg.AWSS3Endpoint)
 	tenantHandler := api.NewTenantHandler(tenantSvc)
 	courtHandler := api.NewCourtHandler(courtSvc)
 	authHandler := api.NewAuthHandler(authSvc)
 	bookingHandler := api.NewBookingHandler(bookingSvc)
+	webhookHandler := api.NewWebhookHandler(bookingSvc, cfg.StripeWebhookSecret)
+	uploadHandler := api.NewUploadHandler(uploadSvc, tenantSvc)
 	dashboardHandler := api.NewDashboardHandler(dashboardSvc)
 
 	r.Route("/api/v1", func(r chi.Router) {
@@ -93,8 +105,10 @@ func main() {
 			r.Use(appMiddleware.AuthMiddleware(authSvc))
 			r.Get("/me", authHandler.Me)
 			r.Post("/bookings/lock", bookingHandler.Lock)
-			r.Post("/bookings/confirm", bookingHandler.Confirm)
 		})
+
+		// Stripe Webhook (public, no auth — verified by Stripe signature)
+		r.Post("/webhooks/stripe", webhookHandler.HandleStripe)
 
 		// Tenant Dashboard (TENANT role only)
 		r.Group(func(r chi.Router) {
@@ -103,6 +117,7 @@ func main() {
 			r.Get("/tenant/stats", dashboardHandler.Stats)
 			r.Get("/tenant/bookings", dashboardHandler.Bookings)
 			r.Post("/tenant/courts/{courtID}/block", dashboardHandler.BlockCourt)
+			r.Post("/tenant/upload", uploadHandler.UploadImage)
 		})
 	})
 

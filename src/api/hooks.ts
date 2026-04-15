@@ -15,6 +15,21 @@ export function useSearchTenants(city?: string) {
   });
 }
 
+export function useFeaturedClubs(limit = 6) {
+  return useQuery<Tenant[]>({
+    queryKey: ['featured-clubs'],
+    queryFn: async () => {
+      const { data } = await client.get('/tenants');
+      // Backend returns all tenants sorted by name; re-sort by rating descending
+      // and take top N for the featured section
+      return (data as Tenant[])
+        .sort((a, b) => b.rating - a.rating)
+        .slice(0, limit);
+    },
+    staleTime: 1000 * 60 * 10, // 10 minutes
+  });
+}
+
 export function useTenantInfo(id: string) {
   return useQuery<Tenant>({
     queryKey: ['tenant', id],
@@ -43,6 +58,7 @@ export interface AvailabilitySlot {
   startTime: string;
   endTime: string;
   status: 'AVAILABLE' | 'PENDING' | 'CONFIRMED' | 'MAINTENANCE';
+  price: number;
 }
 
 export function useCourtAvailability(courtId: string, date: string) {
@@ -66,10 +82,15 @@ interface LockPayload {
   start_time: string;
 }
 
+interface LockResponse {
+  status: string;
+  client_secret: string;
+}
+
 export function useLockSlot() {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useMutation<LockResponse, Error, LockPayload>({
     mutationFn: async (payload: LockPayload) => {
       const { data } = await client.post('/bookings/lock', payload);
       return data;
@@ -78,25 +99,6 @@ export function useLockSlot() {
       queryClient.invalidateQueries({
         queryKey: ['court-availability', variables.court_id, variables.date],
       });
-    },
-  });
-}
-
-// ── Confirm Mutation ────────────────────────────────────────
-
-interface ConfirmPayload {
-  court_id: string;
-  date: string;
-  start_time: string;
-  end_time: string;
-  payment_token: string;
-}
-
-export function useConfirmBooking() {
-  return useMutation<{ booking_id: string }, Error, ConfirmPayload>({
-    mutationFn: async (payload: ConfirmPayload) => {
-      const { data } = await client.post('/bookings/confirm', payload);
-      return data;
     },
   });
 }
@@ -160,3 +162,103 @@ export function useBlockCourt() {
     },
   });
 }
+
+// ── Image Upload Hook ──────────────────────────────────────
+
+export function useUploadClubImage() {
+  const queryClient = useQueryClient();
+
+  return useMutation<{ url: string }, Error, File>({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('image', file);
+      const { data } = await client.post('/tenant/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tenants'] });
+      queryClient.invalidateQueries({ queryKey: ['tenant'] });
+    },
+  });
+}
+
+// ── Auth: Signup ────────────────────────────────────────────
+
+interface SignupPayload {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+}
+
+export function useSignup() {
+  return useMutation<{ message: string }, Error, SignupPayload>({
+    mutationFn: async (payload: SignupPayload) => {
+      const { data } = await client.post('/auth/signup', payload);
+      return data;
+    },
+  });
+}
+
+// ── Profile Hooks ───────────────────────────────────────────
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: string;
+  avatar_url?: string;
+}
+
+export function useProfile() {
+  return useQuery<UserProfile>({
+    queryKey: ['profile'],
+    queryFn: async () => {
+      const { data } = await client.get('/auth/me');
+      return data;
+    },
+  });
+}
+
+interface UpdateProfilePayload {
+  name: string;
+  email: string;
+  phone: string;
+  password?: string;
+}
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation<UserProfile, Error, UpdateProfilePayload>({
+    mutationFn: async (payload: UpdateProfilePayload) => {
+      const { data } = await client.put('/auth/me', payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+    },
+  });
+}
+
+export function useUploadAvatar() {
+  const queryClient = useQueryClient();
+
+  return useMutation<{ avatar_url: string }, Error, File>({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('avatar', file);
+      const { data } = await client.post('/auth/me/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+    },
+  });
+}
+

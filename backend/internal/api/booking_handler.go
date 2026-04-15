@@ -24,14 +24,6 @@ type lockRequest struct {
 	StartTime string `json:"start_time"`
 }
 
-type confirmRequest struct {
-	CourtID      string `json:"court_id"`
-	Date         string `json:"date"`
-	StartTime    string `json:"start_time"`
-	EndTime      string `json:"end_time"`
-	PaymentToken string `json:"payment_token"`
-}
-
 // POST /api/v1/bookings/lock
 func (h *BookingHandler) Lock(w http.ResponseWriter, r *http.Request) {
 	claims := middleware.GetClaims(r.Context())
@@ -51,7 +43,7 @@ func (h *BookingHandler) Lock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := h.svc.LockSlot(r.Context(), claims.Subject, req.CourtID, req.Date, req.StartTime)
+	result, err := h.svc.LockSlot(r.Context(), claims.Subject, req.CourtID, req.Date, req.StartTime)
 	if err != nil {
 		if errors.Is(err, service.ErrSlotAlreadyLocked) {
 			writeError(w, http.StatusConflict, "slot is already locked by another user")
@@ -61,7 +53,10 @@ func (h *BookingHandler) Lock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]string{"status": "locked"})
+	writeJSON(w, http.StatusOK, map[string]string{
+		"status":        "locked",
+		"client_secret": result.ClientSecret,
+	})
 }
 
 // GET /api/v1/courts/{courtID}/availability?date=YYYY-MM-DD
@@ -81,36 +76,4 @@ func (h *BookingHandler) Availability(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, slots)
-}
-
-// POST /api/v1/bookings/confirm
-func (h *BookingHandler) Confirm(w http.ResponseWriter, r *http.Request) {
-	claims := middleware.GetClaims(r.Context())
-	if claims == nil {
-		writeError(w, http.StatusUnauthorized, "not authenticated")
-		return
-	}
-
-	var req confirmRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
-		return
-	}
-
-	if req.CourtID == "" || req.Date == "" || req.StartTime == "" || req.EndTime == "" {
-		writeError(w, http.StatusBadRequest, "court_id, date, start_time, and end_time are required")
-		return
-	}
-
-	bookingID, err := h.svc.ConfirmBooking(r.Context(), claims.Subject, req.CourtID, req.Date, req.StartTime, req.EndTime)
-	if err != nil {
-		if errors.Is(err, service.ErrLockNotOwned) {
-			writeError(w, http.StatusBadRequest, "lock expired or not owned by you")
-			return
-		}
-		writeError(w, http.StatusInternalServerError, "failed to confirm booking")
-		return
-	}
-
-	writeJSON(w, http.StatusCreated, map[string]string{"booking_id": bookingID})
 }

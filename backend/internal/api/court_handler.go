@@ -9,20 +9,22 @@ import (
 )
 
 type courtResponse struct {
-	ID          string `json:"id"`
-	TenantID    string `json:"tenantId"`
-	Name        string `json:"name"`
-	SurfaceType string `json:"surfaceType"`
-	IsIndoor    bool   `json:"isIndoor"`
+	ID              string  `json:"id"`
+	TenantID        string  `json:"tenantId"`
+	Name            string  `json:"name"`
+	SurfaceType     string  `json:"surfaceType"`
+	IsIndoor        bool    `json:"isIndoor"`
+	BaseHourlyPrice float64 `json:"baseHourlyPrice"`
 }
 
 func toCourtResponse(c repository.Court) courtResponse {
 	return courtResponse{
-		ID:          uuidToString(c.ID),
-		Name:        c.Name,
-		TenantID:    uuidToString(c.TenantID),
-		SurfaceType: string(c.SurfaceType),
-		IsIndoor:    c.IsIndoor,
+		ID:              uuidToString(c.ID),
+		Name:            c.Name,
+		TenantID:        uuidToString(c.TenantID),
+		SurfaceType:     string(c.SurfaceType),
+		IsIndoor:        c.IsIndoor,
+		BaseHourlyPrice: numericToFloat(c.BaseHourlyPrice),
 	}
 }
 

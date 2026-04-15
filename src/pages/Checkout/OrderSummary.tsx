@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useStripe, useElements } from '@stripe/react-stripe-js';
 import { useBookingStore, type PendingSlot } from '../../store/useBookingStore';
-import { useConfirmBooking } from '../../api/hooks';
 
 const SERVICE_FEE = 35;
 const VAT_RATE = 0.18;
@@ -15,6 +15,7 @@ const fallbackSlot: PendingSlot = {
   price: 0,
   courtId: '',
   rawDate: '',
+  clientSecret: '',
 };
 
 function formatPrice(n: number) {
@@ -23,40 +24,42 @@ function formatPrice(n: number) {
 
 export function OrderSummary() {
   const navigate = useNavigate();
+  const stripe = useStripe();
+  const elements = useElements();
   const pendingSlot = useBookingStore((s) => s.pendingSlot);
   const clearPendingSlot = useBookingStore((s) => s.clearPendingSlot);
   const slot = pendingSlot ?? fallbackSlot;
 
-  const confirmMutation = useConfirmBooking();
+  const [isPaying, setIsPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const courtRental = slot.price;
   const vat = Math.round(courtRental * VAT_RATE);
   const total = courtRental + SERVICE_FEE + vat;
 
-  const handlePay = () => {
-    if (!pendingSlot || !pendingSlot.courtId) return;
+  const handlePay = async () => {
+    if (!stripe || !elements || !pendingSlot) return;
 
     setError(null);
+    setIsPaying(true);
 
-    confirmMutation.mutate(
-      {
-        court_id: pendingSlot.courtId,
-        date: pendingSlot.rawDate,
-        start_time: pendingSlot.startTime,
-        end_time: pendingSlot.endTime,
-        payment_token: 'tok_mock',
+    const { error: stripeError } = await stripe.confirmPayment({
+      elements,
+      confirmParams: {
+        return_url: `${window.location.origin}/booking-confirmed`,
       },
-      {
-        onSuccess: () => {
-          clearPendingSlot();
-          navigate('/booking-confirmed');
-        },
-        onError: () => {
-          setError('Payment failed. Your lock may have expired. Please try again.');
-        },
-      },
-    );
+      redirect: 'if_required',
+    });
+
+    if (stripeError) {
+      setError(stripeError.message ?? 'Payment failed. Please try again.');
+      setIsPaying(false);
+      return;
+    }
+
+    // Payment succeeded (no redirect needed)
+    clearPendingSlot();
+    navigate('/booking-confirmed');
   };
 
   return (
@@ -159,10 +162,10 @@ export function OrderSummary() {
 
               <button
                 onClick={handlePay}
-                disabled={confirmMutation.isPending}
+                disabled={isPaying || !stripe || !elements}
                 className="w-full bg-tertiary-fixed hover:bg-tertiary-fixed-dim text-on-tertiary-fixed font-black text-lg py-5 rounded-lg transition-all active:scale-[0.98] flex items-center justify-center gap-3 group disabled:opacity-50"
               >
-                <span>{confirmMutation.isPending ? 'Processing...' : 'Pay Now'}</span>
+                <span>{isPaying ? 'Processing...' : 'Pay Now'}</span>
                 <span className="material-symbols-outlined group-hover:translate-x-1 transition-transform">
                   arrow_forward
                 </span>

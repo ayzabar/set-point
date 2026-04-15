@@ -16,6 +16,7 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	GetBookingsForCourt(ctx context.Context, arg GetBookingsForCourtParams) ([]Booking, error)
 	GetConfirmedBookingsForCourtDate(ctx context.Context, arg GetConfirmedBookingsForCourtDateParams) ([]Booking, error)
+	GetCourtByID(ctx context.Context, id pgtype.UUID) (Court, error)
 	GetMonthlyRevenue(ctx context.Context, arg GetMonthlyRevenueParams) (GetMonthlyRevenueRow, error)
 	GetTenantBookings(ctx context.Context, tenantID pgtype.UUID) ([]GetTenantBookingsRow, error)
 	GetTenantBookingsByStatus(ctx context.Context, arg GetTenantBookingsByStatusParams) ([]GetTenantBookingsByStatusRow, error)
@@ -25,6 +26,7 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	ListCourtsByTenant(ctx context.Context, tenantID pgtype.UUID) ([]Court, error)
 	ListTenants(ctx context.Context) ([]Tenant, error)
+	UpdateTenantImageURL(ctx context.Context, arg UpdateTenantImageURLParams) error
 	VerifyCourtOwnership(ctx context.Context, arg VerifyCourtOwnershipParams) (pgtype.UUID, error)
 }
 

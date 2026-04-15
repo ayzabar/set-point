@@ -1,3 +1,5 @@
+import { ImageUploader } from './ImageUploader';
+
 interface CourtStatus {
   id: string;
   name: string;
@@ -50,25 +52,8 @@ export function UtilityPanel() {
         </button>
       </div>
 
-      {/* Promo Image Card */}
-      <div className="relative rounded-3xl overflow-hidden aspect-[3/4]">
-        <img
-          className="absolute inset-0 w-full h-full object-cover"
-          alt="Overhead view of a pristine grass tennis court"
-          src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZ2aJDz3QDgUEFNtizDAND3swOYtCm743x3t49M4MiFj079oHLqQnWpCnExN4Pudn-KPsz_gO5LE-yGXs_v4tGObdWpnUBsWTk6bNlrDK-ntjI5AzHSSSKVX-nalmnKSUiKzd3hNCnU6oMV0kJ2IE1tzD8r_k_uIvG2NxZpOV0TP1i3GsW4a4IaFNqDD3YK7SP6tMfVcJyT108Tl-beLg6VVQ0-A1-LbUxJvFHVKFfmTx3CPJ4zAqgebUYYz07SrjP_V83QzBHumk_"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-primary/90 to-transparent flex flex-col justify-end p-6">
-          <p className="text-white text-lg font-bold leading-tight">
-            Prepare for Wimbledon Season
-          </p>
-          <p className="text-white/70 text-xs mt-2">
-            Manage peak demand schedules and member pre-sales.
-          </p>
-          <button className="mt-4 bg-tertiary-fixed text-on-tertiary-fixed py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest">
-            Go to Settings
-          </button>
-        </div>
-      </div>
+      {/* Club Photo Upload */}
+      <ImageUploader />
     </div>
   );
 }

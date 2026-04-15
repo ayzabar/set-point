@@ -100,3 +100,19 @@ func (q *Queries) ListTenants(ctx context.Context) ([]Tenant, error) {
 	}
 	return items, nil
 }
+
+const updateTenantImageURL = `-- name: UpdateTenantImageURL :exec
+UPDATE tenants
+SET image_url = $2, updated_at = now()
+WHERE id = $1
+`
+
+type UpdateTenantImageURLParams struct {
+	ID       pgtype.UUID `json:"id"`
+	ImageUrl string      `json:"image_url"`
+}
+
+func (q *Queries) UpdateTenantImageURL(ctx context.Context, arg UpdateTenantImageURLParams) error {
+	_, err := q.db.Exec(ctx, updateTenantImageURL, arg.ID, arg.ImageUrl)
+	return err
+}

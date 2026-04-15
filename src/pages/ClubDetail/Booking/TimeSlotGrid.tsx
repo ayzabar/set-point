@@ -21,7 +21,7 @@ export function TimeSlotGrid({
       <div className="space-y-2 h-[300px] overflow-y-auto pr-2 no-scrollbar">
         {slots.map((slot) => {
           const timeLabel = `${slot.startTime} - ${slot.endTime}`;
-          const priceLabel = `£${slot.price.toFixed(2)}`;
+          const priceLabel = `₺${slot.price.toFixed(0)}`;
           const isSelected = slot.id === selectedSlotId;
 
           // LOCKED

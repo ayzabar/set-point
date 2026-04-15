@@ -10,6 +10,7 @@ export interface PendingSlot {
   // Fields needed for API calls
   courtId: string;
   rawDate: string; // YYYY-MM-DD format for the API
+  clientSecret: string; // Stripe PaymentIntent client_secret
 }
 
 interface BookingStore {

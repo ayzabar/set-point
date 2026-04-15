@@ -11,8 +11,29 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getCourtByID = `-- name: GetCourtByID :one
+SELECT id, tenant_id, name, surface_type, is_indoor, created_at, updated_at, base_hourly_price FROM courts
+WHERE id = $1
+`
+
+func (q *Queries) GetCourtByID(ctx context.Context, id pgtype.UUID) (Court, error) {
+	row := q.db.QueryRow(ctx, getCourtByID, id)
+	var i Court
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.SurfaceType,
+		&i.IsIndoor,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.BaseHourlyPrice,
+	)
+	return i, err
+}
+
 const listCourtsByTenant = `-- name: ListCourtsByTenant :many
-SELECT id, tenant_id, name, surface_type, is_indoor, created_at, updated_at FROM courts
+SELECT id, tenant_id, name, surface_type, is_indoor, created_at, updated_at, base_hourly_price FROM courts
 WHERE tenant_id = $1
 ORDER BY name
 `
@@ -34,6 +55,7 @@ func (q *Queries) ListCourtsByTenant(ctx context.Context, tenantID pgtype.UUID) 
 			&i.IsIndoor,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.BaseHourlyPrice,
 		); err != nil {
 			return nil, err
 		}

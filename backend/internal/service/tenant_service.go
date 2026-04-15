@@ -25,3 +25,10 @@ func (s *TenantService) List(ctx context.Context, city string) ([]repository.Ten
 func (s *TenantService) GetByID(ctx context.Context, id pgtype.UUID) (repository.Tenant, error) {
 	return s.queries.GetTenantByID(ctx, id)
 }
+
+func (s *TenantService) UpdateImageURL(ctx context.Context, tenantID pgtype.UUID, imageURL string) error {
+	return s.queries.UpdateTenantImageURL(ctx, repository.UpdateTenantImageURLParams{
+		ID:       tenantID,
+		ImageUrl: imageURL,
+	})
+}

@@ -22,6 +22,7 @@ export interface Court {
   name: string;
   surfaceType: 'CLAY' | 'HARD' | 'GRASS' | 'SYNTHETIC';
   isIndoor: boolean;
+  baseHourlyPrice: number;
 }
 
 export type BookingStatus = 'AVAILABLE' | 'PENDING' | 'CONFIRMED' | 'MAINTENANCE';

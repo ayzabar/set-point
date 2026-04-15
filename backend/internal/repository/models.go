@@ -155,13 +155,14 @@ type Booking struct {
 }
 
 type Court struct {
-	ID          pgtype.UUID        `json:"id"`
-	TenantID    pgtype.UUID        `json:"tenant_id"`
-	Name        string             `json:"name"`
-	SurfaceType SurfaceType        `json:"surface_type"`
-	IsIndoor    bool               `json:"is_indoor"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	ID              pgtype.UUID        `json:"id"`
+	TenantID        pgtype.UUID        `json:"tenant_id"`
+	Name            string             `json:"name"`
+	SurfaceType     SurfaceType        `json:"surface_type"`
+	IsIndoor        bool               `json:"is_indoor"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	BaseHourlyPrice pgtype.Numeric     `json:"base_hourly_price"`
 }
 
 type Tenant struct {

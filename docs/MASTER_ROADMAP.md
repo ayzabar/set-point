@@ -32,6 +32,12 @@ This document outlines the end-to-end execution plan for the SetPoint project. W
 ## Phase 12: QA, Audit & Hardening (Final Phase)
 - [x] **Task 19:** Database constraints, Panic Recovery, Frontend 401 Interceptors, and Concurrency Stress Testing. (`docs/tasks/19_qa_hardening.md`)
 
+## Phase 13: Production Readiness (Real Payments & Security)
+- [x] **Task 20:** Environment & Security Isolation (`docs/tasks/20_env_security.md`)
+- [x] **Task 21:** Dynamic DB Pricing (`docs/tasks/21_dynamic_pricing.md`)
+- [x] **Task 22:** Stripe Payments & Webhooks (`docs/tasks/22_stripe_webhooks.md`)
+- [x] **Task 23:** Amazon S3 Image Uploads (`docs/tasks/23_s3_uploads.md`)
+
 ## Phase 7: Backend Initialization & DB Setup
 - [x] **Task 10:** Initialize Go, Postgres, Redis, and sqlc. (`docs/tasks/10_backend_init.md`)
 

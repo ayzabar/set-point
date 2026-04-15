@@ -10,3 +10,8 @@ WHERE id = $1;
 SELECT * FROM tenants
 WHERE city = $1
 ORDER BY rating DESC;
+
+-- name: UpdateTenantImageURL :exec
+UPDATE tenants
+SET image_url = $2, updated_at = now()
+WHERE id = $1;

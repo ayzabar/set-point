@@ -1,0 +1,1 @@
+ALTER TABLE courts ADD COLUMN base_hourly_price NUMERIC(10,2) NOT NULL DEFAULT 150.00;

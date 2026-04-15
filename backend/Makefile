@@ -1,6 +1,6 @@
 DB_URL=postgres://setpoint:setpoint@localhost:5432/setpoint?sslmode=disable
 
-.PHONY: run postgres migrateup migratedown sqlc build
+.PHONY: run postgres migrateup migratedown sqlc build seed
 
 run:
 	go run ./cmd/api/
@@ -22,3 +22,6 @@ migratedown:
 
 sqlc:
 	sqlc generate
+
+seed:
+	go run ./cmd/seed/
