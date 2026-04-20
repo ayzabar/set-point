@@ -1,9 +1,6 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { SearchResultCard } from '../../components/SearchResultCard';
-import { useSearchTenants } from '../../api/hooks';
-
-type SurfaceFilter = 'All' | 'Clay' | 'Hard' | 'Grass';
+import type { Tenant } from '../../types';
+import type { SurfaceFilter, SortOption } from '../SearchResults';
 
 function ratingLabel(rating: number): string {
   if (rating >= 9) return `${rating} Exceptional`;
@@ -12,18 +9,39 @@ function ratingLabel(rating: number): string {
   return `${rating}`;
 }
 
-export function FilterSidebar() {
-  const [searchParams] = useSearchParams();
-  const city = searchParams.get('city') || undefined;
+interface FilterSidebarProps {
+  city?: string;
+  tenants: Tenant[];
+  isLoading: boolean;
+  surfaceType: SurfaceFilter;
+  onSurfaceTypeChange: (v: SurfaceFilter) => void;
+  priceRange: number;
+  onPriceRangeChange: (v: number) => void;
+  sortBy: SortOption;
+  onSortByChange: (v: SortOption) => void;
+  geoLoading: boolean;
+  geoError: string | null;
+  hasPosition: boolean;
+  distanceMap: Map<string, number>;
+}
 
-  const { data: tenants, isLoading } = useSearchTenants(city);
+const surfaceOptions: SurfaceFilter[] = ['All', 'Clay', 'Hard', 'Grass'];
 
-  const [searchQuery, setSearchQuery] = useState(city ?? '');
-  const [surfaceType, setSurfaceType] = useState<SurfaceFilter>('Clay');
-  const [priceRange, setPriceRange] = useState(500);
-
-  const surfaceOptions: SurfaceFilter[] = ['Clay', 'Hard', 'Grass'];
-
+export function FilterSidebar({
+  city,
+  tenants,
+  isLoading,
+  surfaceType,
+  onSurfaceTypeChange,
+  priceRange,
+  onPriceRangeChange,
+  sortBy,
+  onSortByChange,
+  geoLoading,
+  geoError,
+  hasPosition,
+  distanceMap,
+}: FilterSidebarProps) {
   return (
     <aside className="w-full md:w-[420px] bg-surface-container-low p-6 h-auto md:h-[calc(100vh-80px)] overflow-y-auto">
       <div className="mb-8">
@@ -33,21 +51,8 @@ export function FilterSidebar() {
         <p className="text-sm text-secondary font-medium uppercase tracking-wider">
           {isLoading
             ? 'Searching...'
-            : `${tenants?.length ?? 0} Courts Found`}
+            : `${tenants.length} Courts Found`}
         </p>
-      </div>
-
-      {/* Search Bar */}
-      <div className="relative mb-8">
-        <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline">
-          search
-        </span>
-        <input
-          className="w-full bg-surface-container-lowest border-none focus:ring-0 focus:border-b-2 focus:border-tertiary-fixed pl-12 pr-4 py-4 rounded-xl sunlight-shadow text-on-surface font-medium"
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
       </div>
 
       {/* Filters */}
@@ -61,7 +66,7 @@ export function FilterSidebar() {
             {surfaceOptions.map((surface) => (
               <button
                 key={surface}
-                onClick={() => setSurfaceType(surface)}
+                onClick={() => onSurfaceTypeChange(surface)}
                 className={`px-4 py-2 rounded-full text-xs font-bold transition-all border ${
                   surfaceType === surface
                     ? 'bg-tertiary-fixed text-on-tertiary-fixed border-transparent'
@@ -86,13 +91,55 @@ export function FilterSidebar() {
               min={100}
               type="range"
               value={priceRange}
-              onChange={(e) => setPriceRange(Number(e.target.value))}
+              onChange={(e) => onPriceRangeChange(Number(e.target.value))}
             />
             <div className="flex justify-between mt-2 text-xs font-medium text-secondary">
               <span>100 ₺</span>
-              <span>1000 ₺</span>
+              <span>{priceRange} ₺</span>
             </div>
           </div>
+        </div>
+
+        {/* Sort By */}
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-4">
+            Sort By
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {/* Default */}
+            <SortButton
+              active={sortBy === 'default'}
+              onClick={() => onSortByChange('default')}
+            >
+              Default
+            </SortButton>
+
+            {/* Closest — always visible, disabled when geo is unavailable */}
+            <SortButton
+              active={sortBy === 'closest'}
+              disabled={!hasPosition && !geoLoading}
+              onClick={() => {
+                if (hasPosition) onSortByChange('closest');
+              }}
+            >
+              {geoLoading ? 'Locating…' : 'Closest'}
+            </SortButton>
+
+            {/* Top Rated */}
+            <SortButton
+              active={sortBy === 'rating'}
+              onClick={() => onSortByChange('rating')}
+            >
+              Top Rated
+            </SortButton>
+          </div>
+
+          {/* Geo status hint */}
+          {geoError && (
+            <p className="mt-2 text-[11px] text-secondary">
+              {geoError} Sorting by distance is unavailable.
+            </p>
+          )}
         </div>
 
         {/* Result Cards */}
@@ -100,15 +147,16 @@ export function FilterSidebar() {
           {isLoading && (
             <p className="text-center text-secondary py-8">Loading...</p>
           )}
-          {tenants?.map((t) => (
+          {tenants.map((t) => (
             <SearchResultCard
               key={t.id}
               tenant={t}
-              price={350}
+              price={t.minHourlyPrice ?? 350}
               ratingLabel={ratingLabel(t.rating)}
+              distanceKm={distanceMap.get(t.id) ?? null}
             />
           ))}
-          {!isLoading && tenants?.length === 0 && (
+          {!isLoading && tenants.length === 0 && (
             <p className="text-center text-secondary py-8">
               No courts found{city ? ` in ${city}` : ''}.
             </p>
@@ -116,5 +164,45 @@ export function FilterSidebar() {
         </div>
       </div>
     </aside>
+  );
+}
+
+/* ── Sort toggle button ───────────────────────────────────── */
+
+function SortButton({
+  active,
+  disabled = false,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  const base = 'px-4 py-2 rounded-full text-xs font-bold transition-all border';
+
+  if (disabled) {
+    return (
+      <button
+        disabled
+        className={`${base} bg-surface-container-lowest text-secondary/40 border-outline-variant/10 cursor-not-allowed`}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  return (
+    <button
+      onClick={onClick}
+      className={`${base} ${
+        active
+          ? 'bg-tertiary-fixed text-on-tertiary-fixed border-transparent'
+          : 'bg-surface-container-lowest text-secondary hover:bg-surface-bright border-outline-variant/15'
+      }`}
+    >
+      {children}
+    </button>
   );
 }

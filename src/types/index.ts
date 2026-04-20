@@ -14,6 +14,12 @@ export interface Tenant {
   city: string;
   rating: number;
   imageUrl: string;
+  latitude?: number;
+  longitude?: number;
+  /** Primary court surface — provided by backend, or mock-assigned client-side for filtering. */
+  surfaceType?: 'CLAY' | 'HARD' | 'GRASS' | 'SYNTHETIC';
+  /** Cheapest hourly price across courts — provided by backend, or mock-assigned client-side. */
+  minHourlyPrice?: number;
 }
 
 export interface Court {

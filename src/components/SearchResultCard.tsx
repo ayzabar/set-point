@@ -7,6 +7,11 @@ interface SearchResultCardProps {
   ratingLabel: string;
   highlighted?: boolean;
   verified?: boolean;
+  distanceKm?: number | null;
+}
+
+function mapsUrl(tenant: Tenant): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${tenant.name} ${tenant.city}`)}`;
 }
 
 export function SearchResultCard({
@@ -15,6 +20,7 @@ export function SearchResultCard({
   ratingLabel,
   highlighted = false,
   verified = false,
+  distanceKm = null,
 }: SearchResultCardProps) {
   const navigate = useNavigate();
 
@@ -34,7 +40,7 @@ export function SearchResultCard({
           />
         </div>
 
-        <div className="flex flex-col justify-between py-1">
+        <div className="flex flex-col justify-between py-1 flex-1">
           <div>
             <div className="flex items-center gap-2">
               <h3 className="font-bold text-primary text-lg">{tenant.name}</h3>
@@ -54,6 +60,16 @@ export function SearchResultCard({
               <span>
                 {tenant.address}, {tenant.city}
               </span>
+              {distanceKm != null && (
+                <>
+                  <span className="mx-1">·</span>
+                  <span className="text-primary font-bold">
+                    {distanceKm < 1
+                      ? `${Math.round(distanceKm * 1000)} m`
+                      : `${distanceKm.toFixed(1)} km`}
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -66,6 +82,20 @@ export function SearchResultCard({
             </span>
           </div>
         </div>
+      </div>
+
+      {/* "Open in Maps" link */}
+      <div className="mt-3 flex justify-end">
+        <a
+          href={mapsUrl(tenant)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:text-primary-container transition-colors"
+        >
+          <span className="material-symbols-outlined text-sm">map</span>
+          Haritada Gör
+        </a>
       </div>
     </div>
   );
