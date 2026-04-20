@@ -93,3 +93,78 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ── Scroll progress bar ── */
+#scroll-progress-bar {
+  position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+  background: theme(--color-tertiary-fixed); z-index: 9999;
+  transition: width 0.05s linear;
+  box-shadow: 0 0 8px rgba(195, 244, 0, 0.6);
+  pointer-events: none;
+}
+
+/* ── Page-load animations ── */
+@keyframes spSlideDown {
+  from { transform: translateY(-100%); opacity: 0; }
+  to   { transform: translateY(0);     opacity: 1; }
+}
+@keyframes spFadeUp {
+  from { transform: translateY(32px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+@keyframes spWordIn {
+  from { transform: translateY(60px) rotateX(-20deg); opacity: 0; }
+  to   { transform: translateY(0)    rotateX(0deg);   opacity: 1; }
+}
+@keyframes spFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.sp-nav-enter    { animation: spSlideDown 0.6s cubic-bezier(0.16,1,0.3,1) forwards; }
+.sp-hero-bg      { animation: spFadeIn 1.2s ease forwards; }
+.sp-word         { display: inline-block; opacity: 0; animation: spWordIn 0.7s cubic-bezier(0.16,1,0.3,1) forwards; }
+.sp-search-enter { opacity: 0; animation: spFadeUp 0.7s cubic-bezier(0.16,1,0.3,1) 1.1s forwards; }
+
+/* ── Scroll reveal ── */
+.sp-reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.sp-reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ── Club card hover ── */
+.sp-club-card           { position: relative; overflow: hidden; border-radius: 1.5rem; cursor: pointer; }
+.sp-club-card img       { transition: transform 0.5s cubic-bezier(0.16,1,0.3,1); }
+.sp-club-card:hover img { transform: scale(1.08); }
+
+.sp-club-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(0,66,40,0.9) 0%, transparent 55%);
+  opacity: 0; transition: opacity 0.4s ease;
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 1.5rem;
+}
+.sp-club-card:hover .sp-club-overlay { opacity: 1; }
+
+.sp-club-overlay .sp-book-btn {
+  background: theme(--color-tertiary-fixed);
+  color: theme(--color-on-tertiary-fixed);
+  font-weight: 900; padding: 0.6rem 1.4rem; border-radius: 0.75rem;
+  font-size: 0.875rem; width: fit-content;
+  transform: translateY(12px);
+  transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+}
+.sp-club-card:hover .sp-club-overlay .sp-book-btn { transform: translateY(0); }
+
+/* ── CTA pulse rings ── */
+@keyframes spPulseRing {
+  0%   { transform: scale(0.5); opacity: 0.6; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+.sp-pulse-ring {
+  position: absolute; border-radius: 50%;
+  border: 2px solid rgba(195, 244, 0, 0.3);
+  width: 300px; height: 300px; pointer-events: none;
+  animation: spPulseRing 3.5s ease-out infinite;
+}
+
+/* ── Feature icon hover ── */
+.sp-feat-icon { transition: transform 0.3s ease; }
+.sp-feature-item:hover .sp-feat-icon { transform: scale(1.15); }

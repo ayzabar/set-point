@@ -139,13 +139,34 @@ export function HeroSection() {
       </div>
 
       <div className="relative z-10 w-full max-w-5xl px-8 text-center">
-        <h1 className="text-5xl md:text-8xl font-black text-white tracking-tighter mb-8 leading-[0.9] text-glow">
-          Your Next Match.
-          <br />
-          <span className="text-tertiary-fixed">Booked in Seconds.</span>
-        </h1>
+        {(() => {
+          const words1 = 'Your Next Match.'.split(' ');
+          const words2 = 'Booked in Seconds.'.split(' ');
+          return (
+            <>
+              <h1 className="text-5xl md:text-8xl font-black text-white tracking-tighter leading-[0.9] mb-2"
+                  style={{ perspective: '600px' }}>
+                {words1.map((w, i) => (
+                  <span key={i} className="sp-word"
+                    style={{ animationDelay: `${0.4 + i * 0.12}s`, marginRight: i < words1.length - 1 ? '0.25em' : 0 }}>
+                    {w}
+                  </span>
+                ))}
+              </h1>
+              <h1 className="text-5xl md:text-8xl font-black text-tertiary-fixed tracking-tighter leading-[0.9] mb-10 text-glow"
+                  style={{ perspective: '600px' }}>
+                {words2.map((w, i) => (
+                  <span key={i} className="sp-word"
+                    style={{ animationDelay: `${0.7 + i * 0.12}s`, marginRight: i < words2.length - 1 ? '0.25em' : 0 }}>
+                    {w}
+                  </span>
+                ))}
+              </h1>
+            </>
+          );
+        })()}
 
-        <div className="w-full max-w-4xl mx-auto glass-panel p-2 rounded-2xl shadow-2xl flex flex-col md:flex-row gap-2">
+        <div className="w-full max-w-4xl mx-auto glass-panel p-2 rounded-2xl shadow-2xl flex flex-col md:flex-row gap-2 sp-search-enter">
           {/* ── City Autocomplete ─────────────────────── */}
           <div className="flex-1 relative" ref={dropdownRef}>
             <div className="flex items-center px-4 py-3 gap-3 bg-surface-container-lowest rounded-xl">

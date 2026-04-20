@@ -1,4 +1,27 @@
+import { useState, useEffect } from 'react';
+import { useReveal } from '../../hooks/useReveal';
+
 export function FeaturesDetail() {
+  const { ref: listRef, visible: listVisible } = useReveal();
+
+  const [activeSlot, setActiveSlot] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setActiveSlot(p => (p + 1) % 3), 1800);
+    return () => clearInterval(id);
+  }, []);
+
+  const features = [
+    { icon: 'bolt', label: 'Instant Confirmation' },
+    { icon: 'lock', label: 'Secure Tonal Payments' },
+    { icon: 'groups', label: 'Find Hitting Partners' },
+  ];
+
+  const slots = [
+    { time: '09:00', title: 'Court 01 - Tournament Practice', sub: 'R. Nadal vs C. Alcaraz' },
+    { time: '10:30', title: 'Court 01 - Available', sub: '' },
+    { time: '11:00', title: 'Court 02 - Junior Clinic', sub: 'Coach Williams' },
+  ];
+
   return (
     <section id="how-it-works" className="py-24 bg-surface-container-low overflow-hidden relative">
       {/* Geometric SVG pattern */}
@@ -44,31 +67,21 @@ export function FeaturesDetail() {
               your game.
             </p>
 
-            <ul className="space-y-4">
-              <li className="flex items-center gap-4 group">
-                <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-tertiary-fixed group-hover:scale-110 transition-transform">
-                  <span className="material-symbols-outlined">bolt</span>
-                </div>
-                <span className="font-bold text-lg">
-                  Instant Confirmation
-                </span>
-              </li>
-              <li className="flex items-center gap-4 group">
-                <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-tertiary-fixed group-hover:scale-110 transition-transform">
-                  <span className="material-symbols-outlined">lock</span>
-                </div>
-                <span className="font-bold text-lg">
-                  Secure Tonal Payments
-                </span>
-              </li>
-              <li className="flex items-center gap-4 group">
-                <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-tertiary-fixed group-hover:scale-110 transition-transform">
-                  <span className="material-symbols-outlined">groups</span>
-                </div>
-                <span className="font-bold text-lg">
-                  Find Hitting Partners
-                </span>
-              </li>
+            <ul ref={listRef} className="space-y-4">
+              {features.map((feat, i) => (
+                <li
+                  key={feat.icon}
+                  className={`flex items-center gap-4 sp-feature-item sp-reveal ${listVisible ? 'visible' : ''}`}
+                  style={{ transitionDelay: `${i * 0.12}s` }}
+                >
+                  <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-tertiary-fixed sp-feat-icon">
+                    <span className="material-symbols-outlined">{feat.icon}</span>
+                  </div>
+                  <span className="font-bold text-lg">
+                    {feat.label}
+                  </span>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -85,40 +98,36 @@ export function FeaturesDetail() {
               </div>
 
               <div className="space-y-3">
-                {/* Booked slot */}
-                <div className="flex items-center gap-4 bg-primary text-white p-4 rounded-xl">
-                  <span className="font-black">09:00</span>
-                  <div className="h-8 w-[2px] bg-tertiary-fixed" />
-                  <div>
-                    <p className="font-bold text-sm">
-                      Court 01 - Tournament Practice
-                    </p>
-                    <p className="text-[10px] uppercase opacity-70">
-                      R. Nadal vs C. Alcaraz
-                    </p>
+                {slots.map((slot, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center gap-4 p-4 rounded-xl transition-all duration-[400ms]"
+                    style={i === activeSlot ? {
+                      background: 'var(--color-primary)',
+                      color: 'white',
+                      transform: 'scale(1.02)',
+                      boxShadow: '0 4px 20px rgba(0,66,40,0.25)',
+                    } : {
+                      background: 'var(--color-surface-container)',
+                      opacity: 0.6,
+                    }}
+                  >
+                    <span className="font-black">{slot.time}</span>
+                    <div className="h-8 w-[2px] bg-tertiary-fixed" />
+                    <div>
+                      <p className="font-bold text-sm">{slot.title}</p>
+                      {slot.sub && (
+                        <p className="text-[10px] uppercase opacity-70">{slot.sub}</p>
+                      )}
+                    </div>
+                    {i === activeSlot && (
+                      <div
+                        className="ml-auto w-2 h-2 rounded-full bg-tertiary-fixed shrink-0"
+                        style={{ boxShadow: '0 0 8px var(--color-tertiary-fixed)' }}
+                      />
+                    )}
                   </div>
-                </div>
-
-                {/* Available slot */}
-                <div className="flex items-center gap-4 bg-surface-container text-on-surface-variant p-4 rounded-xl opacity-60">
-                  <span className="font-black">10:30</span>
-                  <div className="h-8 w-[2px] bg-outline" />
-                  <p className="font-bold text-sm">Court 01 - Available</p>
-                </div>
-
-                {/* Clinic slot */}
-                <div className="flex items-center gap-4 bg-primary-container text-white p-4 rounded-xl">
-                  <span className="font-black">11:00</span>
-                  <div className="h-8 w-[2px] bg-tertiary-fixed" />
-                  <div>
-                    <p className="font-bold text-sm">
-                      Court 02 - Junior Clinic
-                    </p>
-                    <p className="text-[10px] uppercase opacity-70">
-                      Coach Williams
-                    </p>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           </div>

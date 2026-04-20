@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { LoginModal } from './LoginModal';
 import { SignupModal } from './SignupModal';
@@ -13,6 +13,13 @@ export function TopNavBar({ variant = 'default' }: TopNavBarProps) {
   const [loginOpen, setLoginOpen] = useState(false);
   const [signupOpen, setSignupOpen] = useState(false);
   const { user, logout } = useAuthStore();
+
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const fn = () => setScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', fn, { passive: true });
+    return () => window.removeEventListener('scroll', fn);
+  }, []);
 
   if (variant === 'checkout') {
     return (
@@ -43,7 +50,9 @@ export function TopNavBar({ variant = 'default' }: TopNavBarProps) {
 
   return (
     <>
-      <nav className="fixed top-0 w-full z-50 bg-slate-50/80 backdrop-blur-xl flex justify-between items-center px-8 h-20 max-w-full mx-auto font-body tracking-tight">
+      <nav className={`fixed top-0 w-full z-50 backdrop-blur-xl flex justify-between items-center px-8 h-20 font-body tracking-tight sp-nav-enter transition-all duration-300 ${
+        scrolled ? 'bg-slate-50/90 border-b border-slate-200/20' : 'bg-slate-50/70'
+      }`}>
         <Link to="/" className="text-2xl font-black tracking-tighter text-emerald-900 hover:opacity-80 transition-opacity">
           SetPoint
         </Link>

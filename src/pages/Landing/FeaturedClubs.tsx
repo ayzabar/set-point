@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ClubCard } from '../../components/ClubCard';
 import { useFeaturedClubs } from '../../api/hooks';
+import { useReveal } from '../../hooks/useReveal';
 import type { Tenant } from '../../types';
 
 // Fallback data so the section never appears empty when backend is offline
@@ -41,10 +43,13 @@ export function FeaturedClubs() {
   // Use fetched data, fall back to static data if backend is down
   const tenants = clubs && clubs.length > 0 ? clubs : fallbackTenants;
 
+  const { ref: headerRef, visible: headerVisible } = useReveal();
+  const { ref: gridRef, visible: gridVisible } = useReveal();
+
   return (
     <section className="py-24 px-8 bg-surface">
       <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-end mb-12">
+        <div ref={headerRef as React.Ref<HTMLDivElement>} className={`flex justify-between items-end mb-12 sp-reveal ${headerVisible ? 'visible' : ''}`}>
           <div>
             <span className="font-label text-sm font-bold uppercase tracking-widest text-primary mb-2 block">
               Premier Locations
@@ -73,9 +78,15 @@ export function FeaturedClubs() {
                 Could not reach server — showing featured clubs from cache.
               </p>
             )}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {tenants.map((tenant) => (
-                <ClubCard key={tenant.id} tenant={tenant} />
+            <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {tenants.map((tenant, i) => (
+                <div
+                  key={tenant.id}
+                  className={`sp-reveal ${gridVisible ? 'visible' : ''}`}
+                  style={{ transitionDelay: `${i * 0.12}s` }}
+                >
+                  <ClubCard tenant={tenant} />
+                </div>
               ))}
             </div>
           </>
