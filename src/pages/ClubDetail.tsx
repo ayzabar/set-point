@@ -6,6 +6,7 @@ import { GalleryBento } from './ClubDetail/GalleryBento';
 import { Facilities } from './ClubDetail/Facilities';
 import { NoticeBox } from './ClubDetail/NoticeBox';
 import { BookingSidebar } from './ClubDetail/Booking/BookingSidebar';
+import { ClubReviews } from './ClubDetail/ClubReviews';
 import { useTenantInfo, useTenantCourts } from '../api/hooks';
 
 export default function ClubDetail() {
@@ -47,6 +48,7 @@ export default function ClubDetail() {
             <GalleryBento />
             <Facilities courts={courts} />
             <NoticeBox />
+            <ClubReviews tenantId={id!} />
           </section>
 
           {/* Right Column */}

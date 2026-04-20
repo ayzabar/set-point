@@ -41,3 +41,24 @@ export interface TimeSlot {
   price: number;
   status: BookingStatus;
 }
+
+export interface Review {
+  id: string;
+  userName: string;
+  userAvatar: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface UserBooking {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  courtName: string;
+  startTime: string;
+  endTime: string;
+  price: number;
+  status: 'UPCOMING' | 'COMPLETED' | 'CANCELLED';
+  hasReviewed: boolean;
+}

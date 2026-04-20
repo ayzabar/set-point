@@ -1,16 +1,23 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { TopNavBar } from '../components/TopNavBar';
 import { Footer } from '../components/Footer';
 import { useAuthStore } from '../store/useAuthStore';
-import { useProfile, useUpdateProfile, useUploadAvatar } from '../api/hooks';
+import { useProfile, useUpdateProfile, useUploadAvatar, useUserBookings } from '../api/hooks';
+import { BookingHistoryCard } from './Profile/BookingHistoryCard';
+import { ReviewModal } from './Profile/ReviewModal';
+import type { UserBooking } from '../types';
+
+type Tab = 'profile' | 'bookings';
 
 export default function Profile() {
   const user = useAuthStore((s) => s.user);
   const { data: profile, isLoading } = useProfile();
   const updateProfile = useUpdateProfile();
   const uploadAvatar = useUploadAvatar();
+  const { data: bookings, isLoading: bookingsLoading } = useUserBookings();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [activeTab, setActiveTab] = useState<Tab>('profile');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -23,6 +30,9 @@ export default function Profile() {
     type: 'success' | 'error';
     visible: boolean;
   }>({ message: '', type: 'success', visible: false });
+
+  // Review modal state
+  const [reviewBooking, setReviewBooking] = useState<UserBooking | null>(null);
 
   // Populate form once profile data loads
   if (profile && !initialized) {
@@ -93,6 +103,21 @@ export default function Profile() {
     .toUpperCase()
     .slice(0, 2);
 
+  // Split bookings into upcoming vs past
+  const { upcoming, past } = useMemo(() => {
+    if (!bookings) return { upcoming: [], past: [] };
+    const up: UserBooking[] = [];
+    const pa: UserBooking[] = [];
+    for (const b of bookings) {
+      if (b.status === 'UPCOMING') up.push(b);
+      else pa.push(b);
+    }
+    // Sort upcoming by soonest first, past by most recent first
+    up.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+    pa.sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
+    return { upcoming: up, past: pa };
+  }, [bookings]);
+
   return (
     <div className="bg-surface font-body text-on-surface min-h-screen flex flex-col">
       <TopNavBar />
@@ -100,7 +125,7 @@ export default function Profile() {
       <main className="flex-1 pt-28 pb-16 px-4">
         <div className="max-w-2xl mx-auto">
           {/* Page Header */}
-          <div className="mb-10">
+          <div className="mb-8">
             <span className="font-label text-xs font-bold uppercase tracking-widest text-primary mb-2 block">
               Account Settings
             </span>
@@ -109,161 +134,274 @@ export default function Profile() {
             </h1>
           </div>
 
-          {isLoading ? (
-            <div className="flex items-center justify-center py-24">
-              <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-            </div>
-          ) : (
-            <div className="space-y-8">
-              {/* === Avatar Section === */}
-              <section className="bg-surface-container-lowest rounded-2xl p-8 sunlight-shadow">
-                <h2 className="text-sm font-bold uppercase tracking-widest text-secondary mb-6">
-                  Profile Photo
-                </h2>
-                <div className="flex items-center gap-6">
-                  <button
-                    type="button"
-                    onClick={handleAvatarClick}
-                    className="relative group w-24 h-24 rounded-full overflow-hidden border-4 border-primary/20 flex items-center justify-center bg-primary shrink-0 hover:border-primary transition-all"
-                  >
-                    {avatarUrl ? (
-                      <img
-                        src={avatarUrl}
-                        alt="Profile"
-                        className="w-full h-full object-cover"
+          {/* Tab Bar */}
+          <div className="flex gap-1 bg-surface-container-low rounded-xl p-1 mb-8">
+            <button
+              onClick={() => setActiveTab('profile')}
+              className={`flex-1 py-3 rounded-lg text-sm font-bold tracking-tight transition-all ${
+                activeTab === 'profile'
+                  ? 'bg-surface-container-lowest text-primary sunlight-shadow'
+                  : 'text-secondary hover:text-on-surface'
+              }`}
+            >
+              <span className="flex items-center justify-center gap-2">
+                <span className="material-symbols-outlined text-lg">person</span>
+                Personal Details
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveTab('bookings')}
+              className={`flex-1 py-3 rounded-lg text-sm font-bold tracking-tight transition-all ${
+                activeTab === 'bookings'
+                  ? 'bg-surface-container-lowest text-primary sunlight-shadow'
+                  : 'text-secondary hover:text-on-surface'
+              }`}
+            >
+              <span className="flex items-center justify-center gap-2">
+                <span className="material-symbols-outlined text-lg">calendar_month</span>
+                My Bookings
+                {upcoming.length > 0 && (
+                  <span className="bg-primary text-on-primary text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                    {upcoming.length}
+                  </span>
+                )}
+              </span>
+            </button>
+          </div>
+
+          {/* ═══ Profile Tab ═══ */}
+          {activeTab === 'profile' && (
+            <>
+              {isLoading ? (
+                <div className="flex items-center justify-center py-24">
+                  <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : (
+                <div className="space-y-8">
+                  {/* Avatar Section */}
+                  <section className="bg-surface-container-lowest rounded-2xl p-8 sunlight-shadow">
+                    <h2 className="text-sm font-bold uppercase tracking-widest text-secondary mb-6">
+                      Profile Photo
+                    </h2>
+                    <div className="flex items-center gap-6">
+                      <button
+                        type="button"
+                        onClick={handleAvatarClick}
+                        className="relative group w-24 h-24 rounded-full overflow-hidden border-4 border-primary/20 flex items-center justify-center bg-primary shrink-0 hover:border-primary transition-all"
+                      >
+                        {avatarUrl ? (
+                          <img
+                            src={avatarUrl}
+                            alt="Profile"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-2xl font-black text-on-primary">
+                            {initials}
+                          </span>
+                        )}
+                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="material-symbols-outlined text-white text-lg">
+                            photo_camera
+                          </span>
+                        </div>
+                      </button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleAvatarChange}
                       />
-                    ) : (
-                      <span className="text-2xl font-black text-on-primary">
-                        {initials}
-                      </span>
-                    )}
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span className="material-symbols-outlined text-white text-lg">
-                        photo_camera
-                      </span>
+                      <div>
+                        <p className="text-sm font-bold text-on-surface">
+                          {profile?.name || 'User'}
+                        </p>
+                        <p className="text-xs text-secondary mt-1">
+                          {user?.role === 'TENANT' ? 'Club Owner' : 'Player'} Account
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleAvatarClick}
+                          disabled={uploadAvatar.isPending}
+                          className="mt-3 text-xs font-bold text-primary hover:underline disabled:opacity-50"
+                        >
+                          {uploadAvatar.isPending ? 'Uploading...' : 'Change Photo'}
+                        </button>
+                      </div>
                     </div>
-                  </button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleAvatarChange}
-                  />
-                  <div>
-                    <p className="text-sm font-bold text-on-surface">
-                      {profile?.name || 'User'}
-                    </p>
-                    <p className="text-xs text-secondary mt-1">
-                      {user?.role === 'TENANT' ? 'Club Owner' : 'Player'} Account
-                    </p>
+                  </section>
+
+                  {/* Personal Info Form */}
+                  <form
+                    onSubmit={handleSaveProfile}
+                    className="bg-surface-container-lowest rounded-2xl p-8 sunlight-shadow space-y-6"
+                  >
+                    <h2 className="text-sm font-bold uppercase tracking-widest text-secondary mb-2">
+                      Personal Information
+                    </h2>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-2">
+                        Full Name
+                      </label>
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        required
+                        className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                        placeholder="Your name"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-2">
+                        Email Address
+                      </label>
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                        className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                        placeholder="you@example.com"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-2">
+                        Phone Number
+                      </label>
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        required
+                        className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                        placeholder="+90 555 123 4567"
+                      />
+                    </div>
+
+                    <hr className="border-outline-variant" />
+
+                    <h2 className="text-sm font-bold uppercase tracking-widest text-secondary">
+                      Change Password
+                    </h2>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-2">
+                        New Password
+                      </label>
+                      <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                        placeholder="Leave blank to keep current"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-2">
+                        Confirm New Password
+                      </label>
+                      <input
+                        type="password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                        placeholder="Repeat new password"
+                      />
+                    </div>
+
                     <button
-                      type="button"
-                      onClick={handleAvatarClick}
-                      disabled={uploadAvatar.isPending}
-                      className="mt-3 text-xs font-bold text-primary hover:underline disabled:opacity-50"
+                      type="submit"
+                      disabled={updateProfile.isPending}
+                      className="w-full bg-primary text-on-primary py-3.5 rounded-xl font-bold text-sm tracking-tight hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50"
                     >
-                      {uploadAvatar.isPending ? 'Uploading...' : 'Change Photo'}
+                      {updateProfile.isPending ? 'Saving...' : 'Save Changes'}
                     </button>
-                  </div>
+                  </form>
                 </div>
-              </section>
+              )}
+            </>
+          )}
 
-              {/* === Personal Info Form === */}
-              <form
-                onSubmit={handleSaveProfile}
-                className="bg-surface-container-lowest rounded-2xl p-8 sunlight-shadow space-y-6"
-              >
-                <h2 className="text-sm font-bold uppercase tracking-widest text-secondary mb-2">
-                  Personal Information
-                </h2>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-2">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                    className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all"
-                    placeholder="Your name"
-                  />
+          {/* ═══ Bookings Tab ═══ */}
+          {activeTab === 'bookings' && (
+            <>
+              {bookingsLoading ? (
+                <div className="flex items-center justify-center py-24">
+                  <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
                 </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-2">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all"
-                    placeholder="you@example.com"
-                  />
+              ) : !bookings || bookings.length === 0 ? (
+                <div className="text-center py-24 bg-surface-container-lowest rounded-2xl sunlight-shadow">
+                  <span className="material-symbols-outlined text-6xl text-outline-variant mb-4 block">
+                    calendar_month
+                  </span>
+                  <p className="text-lg font-bold text-on-surface mb-2">No bookings yet</p>
+                  <p className="text-sm text-secondary">
+                    Your upcoming and past court bookings will appear here.
+                  </p>
                 </div>
+              ) : (
+                <div className="space-y-8">
+                  {/* Upcoming */}
+                  {upcoming.length > 0 && (
+                    <section>
+                      <h2 className="text-sm font-bold uppercase tracking-widest text-secondary mb-4 flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                        Upcoming ({upcoming.length})
+                      </h2>
+                      <div className="space-y-4">
+                        {upcoming.map((b) => (
+                          <BookingHistoryCard
+                            key={b.id}
+                            booking={b}
+                            onReview={setReviewBooking}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  )}
 
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-2">
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    required
-                    className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all"
-                    placeholder="+90 555 123 4567"
-                  />
+                  {/* Past */}
+                  {past.length > 0 && (
+                    <section>
+                      <h2 className="text-sm font-bold uppercase tracking-widest text-secondary mb-4">
+                        Past Bookings ({past.length})
+                      </h2>
+                      <div className="space-y-4">
+                        {past.map((b) => (
+                          <BookingHistoryCard
+                            key={b.id}
+                            booking={b}
+                            onReview={setReviewBooking}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  )}
                 </div>
-
-                <hr className="border-outline-variant" />
-
-                <h2 className="text-sm font-bold uppercase tracking-widest text-secondary">
-                  Change Password
-                </h2>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-2">
-                    New Password
-                  </label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all"
-                    placeholder="Leave blank to keep current"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-2">
-                    Confirm New Password
-                  </label>
-                  <input
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all"
-                    placeholder="Repeat new password"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={updateProfile.isPending}
-                  className="w-full bg-primary text-on-primary py-3.5 rounded-xl font-bold text-sm tracking-tight hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50"
-                >
-                  {updateProfile.isPending ? 'Saving...' : 'Save Changes'}
-                </button>
-              </form>
-            </div>
+              )}
+            </>
           )}
         </div>
       </main>
+
+      {/* Review Modal */}
+      {reviewBooking && (
+        <ReviewModal
+          open={!!reviewBooking}
+          booking={reviewBooking}
+          onClose={() => setReviewBooking(null)}
+          onSuccess={() => {
+            setReviewBooking(null);
+            showToast('Review submitted! Thanks for your feedback.', 'success');
+          }}
+        />
+      )}
 
       {/* Toast */}
       <div

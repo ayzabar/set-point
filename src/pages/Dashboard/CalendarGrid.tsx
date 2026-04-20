@@ -24,10 +24,10 @@ const eventStyles: Record<EventType, { bg: string; border: string; titleColor: s
     subtitleColor: 'text-primary/70',
   },
   maintenance: {
-    bg: 'bg-secondary-container/20',
-    border: 'border-secondary',
-    titleColor: 'text-secondary',
-    subtitleColor: 'text-secondary/70',
+    bg: 'bg-error/10 stripe-diagonal',
+    border: 'border-error',
+    titleColor: 'text-error',
+    subtitleColor: 'text-error/70',
   },
   training: {
     bg: 'bg-tertiary-fixed/20',

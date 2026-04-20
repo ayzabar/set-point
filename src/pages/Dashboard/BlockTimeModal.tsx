@@ -22,6 +22,7 @@ export function BlockTimeModal({ open, onClose }: BlockTimeModalProps) {
   const [date, setDate] = useState(`${yyyy}-${mm}-${dd}`);
   const [startTime, setStartTime] = useState('08:00');
   const [endTime, setEndTime] = useState('09:00');
+  const [reason, setReason] = useState<'Maintenance' | 'Tournament' | 'Lesson'>('Maintenance');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
@@ -104,6 +105,29 @@ export function BlockTimeModal({ open, onClose }: BlockTimeModalProps) {
               onChange={(e) => setDate(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
+          </div>
+
+          {/* Reason */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-widest text-secondary mb-2">
+              Reason
+            </label>
+            <div className="flex gap-2">
+              {(['Maintenance', 'Tournament', 'Lesson'] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setReason(r)}
+                  className={`px-4 py-2 rounded-full text-xs font-bold border transition-all ${
+                    reason === r
+                      ? 'bg-error/15 text-error border-error/30'
+                      : 'bg-surface-container-lowest text-secondary border-outline-variant hover:bg-surface-bright'
+                  }`}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Start / End Time */}

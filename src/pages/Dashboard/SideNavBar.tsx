@@ -1,8 +1,10 @@
+import { NavLink } from 'react-router-dom';
+
 const navItems = [
-  { icon: 'dashboard', label: 'Dashboard', active: true, filled: true },
-  { icon: 'calendar_today', label: 'Bookings', active: false },
-  { icon: 'event_available', label: 'Availability', active: false },
-  { icon: 'settings', label: 'Settings', active: false },
+  { icon: 'dashboard', label: 'Overview', to: '/admin/overview', filled: true },
+  { icon: 'sports_tennis', label: 'Courts', to: '/admin/courts' },
+  { icon: 'calendar_today', label: 'Bookings', to: '/admin/overview' },
+  { icon: 'settings', label: 'Settings', to: '/admin/overview' },
 ];
 
 export function SideNavBar() {
@@ -13,32 +15,30 @@ export function SideNavBar() {
       </div>
 
       <nav className="flex-1">
-        {navItems.map((item) =>
-          item.active ? (
-            <a
-              key={item.label}
-              href="#"
-              className="bg-white text-emerald-900 rounded-l-full ml-4 pl-6 py-3 shadow-sm flex items-center gap-3 hover:translate-x-1 transition-transform duration-200"
-            >
-              <span
-                className="material-symbols-outlined"
-                style={item.filled ? { fontVariationSettings: "'FILL' 1" } : undefined}
-              >
-                {item.icon}
-              </span>
-              <span>{item.label}</span>
-            </a>
-          ) : (
-            <a
-              key={item.label}
-              href="#"
-              className="text-slate-500 hover:text-emerald-800 pl-10 py-3 transition-all flex items-center gap-3 hover:translate-x-1 transition-transform duration-200"
-            >
-              <span className="material-symbols-outlined">{item.icon}</span>
-              <span>{item.label}</span>
-            </a>
-          )
-        )}
+        {navItems.map((item) => (
+          <NavLink
+            key={item.label}
+            to={item.to}
+            end
+            className={({ isActive }) =>
+              isActive
+                ? 'bg-white text-emerald-900 rounded-l-full ml-4 pl-6 py-3 shadow-sm flex items-center gap-3 hover:translate-x-1 transition-transform duration-200'
+                : 'text-slate-500 hover:text-emerald-800 pl-10 py-3 transition-all flex items-center gap-3 hover:translate-x-1 transition-transform duration-200'
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span
+                  className="material-symbols-outlined"
+                  style={isActive && item.filled ? { fontVariationSettings: "'FILL' 1" } : undefined}
+                >
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+              </>
+            )}
+          </NavLink>
+        ))}
       </nav>
 
       <div className="px-6 mt-auto">
