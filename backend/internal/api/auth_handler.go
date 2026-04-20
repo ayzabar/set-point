@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -12,11 +13,16 @@ import (
 )
 
 type AuthHandler struct {
-	svc *service.AuthService
+	svc       *service.AuthService
+	uploadSvc *service.UploadService
 }
 
 func NewAuthHandler(svc *service.AuthService) *AuthHandler {
 	return &AuthHandler{svc: svc}
+}
+
+func (h *AuthHandler) SetUploadService(uploadSvc *service.UploadService) {
+	h.uploadSvc = uploadSvc
 }
 
 type loginRequest struct {
@@ -96,9 +102,99 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]string{
-		"user_id":   claims.Subject,
-		"role":      claims.Role,
-		"tenant_id": claims.TenantID,
-	})
+	profile, err := h.svc.GetProfile(r.Context(), claims.Subject)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to fetch profile")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, profile)
+}
+
+type updateProfileRequest struct {
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Password string `json:"password,omitempty"`
+}
+
+// PUT /api/v1/me
+func (h *AuthHandler) UpdateMe(w http.ResponseWriter, r *http.Request) {
+	claims := middleware.GetClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "not authenticated")
+		return
+	}
+
+	var req updateProfileRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	if req.Name == "" || req.Email == "" {
+		writeError(w, http.StatusBadRequest, "name and email are required")
+		return
+	}
+
+	profile, err := h.svc.UpdateProfile(r.Context(), claims.Subject, req.Name, req.Email, req.Password)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to update profile")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, profile)
+}
+
+// POST /api/v1/me/avatar
+func (h *AuthHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
+	claims := middleware.GetClaims(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "not authenticated")
+		return
+	}
+
+	if h.uploadSvc == nil {
+		writeError(w, http.StatusInternalServerError, "upload service not configured")
+		return
+	}
+
+	if err := r.ParseMultipartForm(10 << 20); err != nil {
+		writeError(w, http.StatusBadRequest, "file too large or invalid form data")
+		return
+	}
+
+	file, header, err := r.FormFile("avatar")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "missing 'avatar' field")
+		return
+	}
+	defer file.Close()
+
+	buf := new(bytes.Buffer)
+	if _, err := buf.ReadFrom(file); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to read file")
+		return
+	}
+	reader := bytes.NewReader(buf.Bytes())
+
+	url, err := h.uploadSvc.Upload(r.Context(), header.Filename, reader, header.Size)
+	if err != nil {
+		if errors.Is(err, service.ErrInvalidFileType) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if errors.Is(err, service.ErrFileTooLarge) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "upload failed")
+		return
+	}
+
+	if err := h.svc.UpdateAvatar(r.Context(), claims.Subject, url); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to update avatar")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{"avatar_url": url})
 }

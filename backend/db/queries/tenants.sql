@@ -15,3 +15,9 @@ ORDER BY rating DESC;
 UPDATE tenants
 SET image_url = $2, updated_at = now()
 WHERE id = $1;
+
+-- name: RecalcTenantRating :exec
+UPDATE tenants
+SET rating = (SELECT COALESCE(AVG(rating), 0) FROM reviews WHERE tenant_id = $1),
+    updated_at = now()
+WHERE id = $1;

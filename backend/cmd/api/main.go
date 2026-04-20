@@ -79,13 +79,16 @@ func main() {
 	bookingSvc := service.NewBookingService(queries, pool, rdb)
 	dashboardSvc := service.NewDashboardService(queries)
 	uploadSvc := service.NewUploadService(cfg.AWSRegion, cfg.AWSAccessKey, cfg.AWSSecretKey, cfg.AWSS3Bucket, cfg.AWSS3Endpoint)
+	reviewSvc := service.NewReviewService(queries)
 	tenantHandler := api.NewTenantHandler(tenantSvc)
 	courtHandler := api.NewCourtHandler(courtSvc)
 	authHandler := api.NewAuthHandler(authSvc)
+	authHandler.SetUploadService(uploadSvc)
 	bookingHandler := api.NewBookingHandler(bookingSvc)
 	webhookHandler := api.NewWebhookHandler(bookingSvc, cfg.StripeWebhookSecret)
 	uploadHandler := api.NewUploadHandler(uploadSvc, tenantSvc)
 	dashboardHandler := api.NewDashboardHandler(dashboardSvc)
+	reviewHandler := api.NewReviewHandler(reviewSvc)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", healthHandler.Check)
@@ -94,6 +97,7 @@ func main() {
 		r.Get("/tenants", tenantHandler.List)
 		r.Get("/tenants/{tenantID}", tenantHandler.GetByID)
 		r.Get("/tenants/{tenantID}/courts", courtHandler.ListByTenant)
+		r.Get("/tenants/{tenantID}/reviews", reviewHandler.ListByTenant)
 		r.Get("/courts/{courtID}/availability", bookingHandler.Availability)
 
 		// Auth
@@ -104,7 +108,11 @@ func main() {
 		r.Group(func(r chi.Router) {
 			r.Use(appMiddleware.AuthMiddleware(authSvc))
 			r.Get("/me", authHandler.Me)
+			r.Put("/me", authHandler.UpdateMe)
+			r.Post("/me/avatar", authHandler.UploadAvatar)
 			r.Post("/bookings/lock", bookingHandler.Lock)
+			r.Get("/bookings/me", reviewHandler.UserBookings)
+			r.Post("/bookings/{bookingID}/reviews", reviewHandler.Create)
 		})
 
 		// Stripe Webhook (public, no auth — verified by Stripe signature)
@@ -116,6 +124,9 @@ func main() {
 			r.Use(appMiddleware.RequireRole("TENANT", "ADMIN"))
 			r.Get("/tenant/stats", dashboardHandler.Stats)
 			r.Get("/tenant/bookings", dashboardHandler.Bookings)
+			r.Get("/tenant/courts", courtHandler.ListOwn)
+			r.Post("/tenant/courts", courtHandler.Create)
+			r.Put("/tenant/courts/{courtID}", courtHandler.Update)
 			r.Post("/tenant/courts/{courtID}/block", dashboardHandler.BlockCourt)
 			r.Post("/tenant/upload", uploadHandler.UploadImage)
 		})

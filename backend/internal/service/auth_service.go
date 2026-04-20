@@ -95,6 +95,87 @@ func (s *AuthService) ParseToken(tokenStr string) (*Claims, error) {
 	return claims, nil
 }
 
+type ProfileResult struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Email     string `json:"email"`
+	Role      string `json:"role"`
+	TenantID  string `json:"tenant_id"`
+	AvatarURL string `json:"avatar_url"`
+}
+
+func (s *AuthService) GetProfile(ctx context.Context, userIDStr string) (*ProfileResult, error) {
+	uid, err := parseUUID(userIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid user ID: %w", err)
+	}
+
+	user, err := s.queries.GetUserByID(ctx, uid)
+	if err != nil {
+		return nil, fmt.Errorf("user not found: %w", err)
+	}
+
+	return &ProfileResult{
+		ID:        uuidToString(user.ID),
+		Name:      user.Name,
+		Email:     user.Email,
+		Role:      string(user.Role),
+		TenantID:  uuidToString(user.TenantID),
+		AvatarURL: user.AvatarUrl,
+	}, nil
+}
+
+func (s *AuthService) UpdateProfile(ctx context.Context, userIDStr, name, email, password string) (*ProfileResult, error) {
+	uid, err := parseUUID(userIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid user ID: %w", err)
+	}
+
+	user, err := s.queries.UpdateUser(ctx, repository.UpdateUserParams{
+		ID:    uid,
+		Name:  name,
+		Email: email,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("update user: %w", err)
+	}
+
+	// Optionally update password if provided
+	if password != "" {
+		hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+		if err != nil {
+			return nil, fmt.Errorf("hash password: %w", err)
+		}
+		if err := s.queries.UpdateUserPassword(ctx, repository.UpdateUserPasswordParams{
+			ID:           uid,
+			PasswordHash: string(hash),
+		}); err != nil {
+			return nil, fmt.Errorf("update password: %w", err)
+		}
+	}
+
+	return &ProfileResult{
+		ID:        uuidToString(user.ID),
+		Name:      user.Name,
+		Email:     user.Email,
+		Role:      string(user.Role),
+		TenantID:  uuidToString(user.TenantID),
+		AvatarURL: user.AvatarUrl,
+	}, nil
+}
+
+func (s *AuthService) UpdateAvatar(ctx context.Context, userIDStr, avatarURL string) error {
+	uid, err := parseUUID(userIDStr)
+	if err != nil {
+		return fmt.Errorf("invalid user ID: %w", err)
+	}
+
+	return s.queries.UpdateUserAvatar(ctx, repository.UpdateUserAvatarParams{
+		ID:        uid,
+		AvatarUrl: avatarURL,
+	})
+}
+
 func uuidToString(u pgtype.UUID) string {
 	if !u.Valid {
 		return ""

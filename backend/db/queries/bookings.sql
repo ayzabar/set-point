@@ -17,3 +17,21 @@ ORDER BY start_time;
 INSERT INTO bookings (court_id, user_id, start_time, end_time, price, status)
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
+
+-- name: GetUserBookings :many
+SELECT
+    b.id AS booking_id,
+    b.start_time,
+    b.end_time,
+    b.price,
+    b.status,
+    c.name AS court_name,
+    t.name AS tenant_name,
+    t.id AS tenant_id,
+    EXISTS(SELECT 1 FROM reviews r WHERE r.booking_id = b.id) AS has_reviewed
+FROM bookings b
+JOIN courts c ON c.id = b.court_id
+JOIN tenants t ON t.id = c.tenant_id
+WHERE b.user_id = $1
+ORDER BY b.start_time DESC
+LIMIT 50;
