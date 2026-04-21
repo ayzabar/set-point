@@ -196,4 +196,5 @@ type User struct {
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 	AvatarUrl    string             `json:"avatar_url"`
+	Phone        string             `json:"phone"`
 }

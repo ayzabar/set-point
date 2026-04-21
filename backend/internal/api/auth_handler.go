@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/SetPointSaaS/backend/internal/middleware"
 	"github.com/SetPointSaaS/backend/internal/repository"
@@ -33,6 +34,7 @@ type loginRequest struct {
 type registerRequest struct {
 	Name     string `json:"name"`
 	Email    string `json:"email"`
+	Phone    string `json:"phone"`
 	Password string `json:"password"`
 	Role     string `json:"role"`
 }
@@ -71,8 +73,12 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.Name == "" || req.Email == "" || req.Password == "" {
-		writeError(w, http.StatusBadRequest, "name, email, and password are required")
+	req.Name = strings.TrimSpace(req.Name)
+	req.Email = strings.TrimSpace(req.Email)
+	req.Phone = strings.TrimSpace(req.Phone)
+
+	if req.Name == "" || req.Email == "" || req.Password == "" || req.Phone == "" {
+		writeError(w, http.StatusBadRequest, "name, email, phone, and password are required")
 		return
 	}
 
@@ -81,7 +87,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		role = repository.UserRoleUSER
 	}
 
-	user, err := h.svc.Register(r.Context(), req.Name, req.Email, req.Password, role, pgtype.UUID{})
+	user, err := h.svc.Register(r.Context(), req.Name, req.Email, req.Password, req.Phone, role, pgtype.UUID{})
 	if err != nil {
 		writeError(w, http.StatusConflict, "user already exists or registration failed")
 		return
@@ -114,6 +120,7 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 type updateProfileRequest struct {
 	Name     string `json:"name"`
 	Email    string `json:"email"`
+	Phone    string `json:"phone"`
 	Password string `json:"password,omitempty"`
 }
 
@@ -131,12 +138,16 @@ func (h *AuthHandler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.Name == "" || req.Email == "" {
-		writeError(w, http.StatusBadRequest, "name and email are required")
+	req.Name = strings.TrimSpace(req.Name)
+	req.Email = strings.TrimSpace(req.Email)
+	req.Phone = strings.TrimSpace(req.Phone)
+
+	if req.Name == "" || req.Email == "" || req.Phone == "" {
+		writeError(w, http.StatusBadRequest, "name, email, and phone are required")
 		return
 	}
 
-	profile, err := h.svc.UpdateProfile(r.Context(), claims.Subject, req.Name, req.Email, req.Password)
+	profile, err := h.svc.UpdateProfile(r.Context(), claims.Subject, req.Name, req.Email, req.Phone, req.Password)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to update profile")
 		return

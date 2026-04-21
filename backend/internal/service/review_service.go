@@ -25,7 +25,7 @@ type ReviewRow struct {
 }
 
 type UserBookingRow struct {
-	BookingID   string  `json:"bookingId"`
+	BookingID   string  `json:"id"`
 	StartTime   string  `json:"startTime"`
 	EndTime     string  `json:"endTime"`
 	Price       float64 `json:"price"`
@@ -137,14 +137,19 @@ func (s *ReviewService) GetUserBookings(ctx context.Context, userIDStr string) (
 		return nil, err
 	}
 
+	now := time.Now().UTC()
 	result := make([]UserBookingRow, 0, len(rows))
 	for _, r := range rows {
+		uiStatus := "COMPLETED"
+		if r.StartTime.Valid && r.StartTime.Time.After(now) {
+			uiStatus = "UPCOMING"
+		}
 		result = append(result, UserBookingRow{
 			BookingID:   uuidToString(r.BookingID),
 			StartTime:   formatTS(r.StartTime),
 			EndTime:     formatTS(r.EndTime),
 			Price:       numericToFloat(r.Price),
-			Status:      string(r.Status),
+			Status:      uiStatus,
 			CourtName:   r.CourtName,
 			TenantName:  r.TenantName,
 			TenantID:    uuidToString(r.TenantID),

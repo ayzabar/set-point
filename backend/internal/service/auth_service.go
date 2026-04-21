@@ -31,7 +31,7 @@ func NewAuthService(q *repository.Queries, secret string) *AuthService {
 	return &AuthService{queries: q, jwtSecret: []byte(secret)}
 }
 
-func (s *AuthService) Register(ctx context.Context, name, email, password string, role repository.UserRole, tenantID pgtype.UUID) (repository.User, error) {
+func (s *AuthService) Register(ctx context.Context, name, email, password, phone string, role repository.UserRole, tenantID pgtype.UUID) (repository.User, error) {
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return repository.User{}, err
@@ -43,6 +43,7 @@ func (s *AuthService) Register(ctx context.Context, name, email, password string
 		PasswordHash: string(hash),
 		Role:         role,
 		TenantID:     tenantID,
+		Phone:        phone,
 	})
 }
 
@@ -99,6 +100,7 @@ type ProfileResult struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Email     string `json:"email"`
+	Phone     string `json:"phone"`
 	Role      string `json:"role"`
 	TenantID  string `json:"tenant_id"`
 	AvatarURL string `json:"avatar_url"`
@@ -119,13 +121,14 @@ func (s *AuthService) GetProfile(ctx context.Context, userIDStr string) (*Profil
 		ID:        uuidToString(user.ID),
 		Name:      user.Name,
 		Email:     user.Email,
+		Phone:     user.Phone,
 		Role:      string(user.Role),
 		TenantID:  uuidToString(user.TenantID),
 		AvatarURL: user.AvatarUrl,
 	}, nil
 }
 
-func (s *AuthService) UpdateProfile(ctx context.Context, userIDStr, name, email, password string) (*ProfileResult, error) {
+func (s *AuthService) UpdateProfile(ctx context.Context, userIDStr, name, email, phone, password string) (*ProfileResult, error) {
 	uid, err := parseUUID(userIDStr)
 	if err != nil {
 		return nil, fmt.Errorf("invalid user ID: %w", err)
@@ -135,6 +138,7 @@ func (s *AuthService) UpdateProfile(ctx context.Context, userIDStr, name, email,
 		ID:    uid,
 		Name:  name,
 		Email: email,
+		Phone: phone,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("update user: %w", err)
@@ -158,6 +162,7 @@ func (s *AuthService) UpdateProfile(ctx context.Context, userIDStr, name, email,
 		ID:        uuidToString(user.ID),
 		Name:      user.Name,
 		Email:     user.Email,
+		Phone:     user.Phone,
 		Role:      string(user.Role),
 		TenantID:  uuidToString(user.TenantID),
 		AvatarURL: user.AvatarUrl,

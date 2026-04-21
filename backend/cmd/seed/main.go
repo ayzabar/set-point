@@ -187,19 +187,20 @@ func main() {
 	demoUsers := []struct {
 		Name  string
 		Email string
+		Phone string
 		Role  string
 	}{
-		{"Demo Player", "player@setpoint.dev", "USER"},
-		{"Demo Club Owner", "owner@setpoint.dev", "TENANT"},
+		{"Demo Player", "player@setpoint.dev", "+905551112233", "USER"},
+		{"Demo Club Owner", "owner@setpoint.dev", "+905554445566", "TENANT"},
 	}
 
 	log.Println("🌱 Seeding demo users...")
 	for _, u := range demoUsers {
 		_, err := pool.Exec(ctx, `
-			INSERT INTO users (name, email, password_hash, role)
-			VALUES ($1, $2, $3, $4::user_role)
+			INSERT INTO users (name, email, password_hash, role, phone)
+			VALUES ($1, $2, $3, $4::user_role, $5)
 			ON CONFLICT (email) DO NOTHING
-		`, u.Name, u.Email, bcryptHash, u.Role)
+		`, u.Name, u.Email, bcryptHash, u.Role, u.Phone)
 		if err != nil {
 			log.Printf("  ❌ User '%s': %v", u.Email, err)
 		} else {

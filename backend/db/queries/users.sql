@@ -7,13 +7,13 @@ SELECT * FROM users
 WHERE id = $1;
 
 -- name: CreateUser :one
-INSERT INTO users (name, email, password_hash, role, tenant_id)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO users (name, email, password_hash, role, tenant_id, phone)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: UpdateUser :one
 UPDATE users
-SET name = $2, email = $3, updated_at = now()
+SET name = $2, email = $3, phone = $4, updated_at = now()
 WHERE id = $1
 RETURNING *;
 

@@ -12,9 +12,9 @@ import (
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (name, email, password_hash, role, tenant_id)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, name, email, password_hash, role, tenant_id, created_at, updated_at, avatar_url
+INSERT INTO users (name, email, password_hash, role, tenant_id, phone)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, name, email, password_hash, role, tenant_id, created_at, updated_at, avatar_url, phone
 `
 
 type CreateUserParams struct {
@@ -23,6 +23,7 @@ type CreateUserParams struct {
 	PasswordHash string      `json:"password_hash"`
 	Role         UserRole    `json:"role"`
 	TenantID     pgtype.UUID `json:"tenant_id"`
+	Phone        string      `json:"phone"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
@@ -32,6 +33,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.PasswordHash,
 		arg.Role,
 		arg.TenantID,
+		arg.Phone,
 	)
 	var i User
 	err := row.Scan(
@@ -44,12 +46,13 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AvatarUrl,
+		&i.Phone,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, name, email, password_hash, role, tenant_id, created_at, updated_at, avatar_url FROM users
+SELECT id, name, email, password_hash, role, tenant_id, created_at, updated_at, avatar_url, phone FROM users
 WHERE email = $1
 `
 
@@ -66,12 +69,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AvatarUrl,
+		&i.Phone,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, name, email, password_hash, role, tenant_id, created_at, updated_at, avatar_url FROM users
+SELECT id, name, email, password_hash, role, tenant_id, created_at, updated_at, avatar_url, phone FROM users
 WHERE id = $1
 `
 
@@ -88,25 +92,32 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AvatarUrl,
+		&i.Phone,
 	)
 	return i, err
 }
 
 const updateUser = `-- name: UpdateUser :one
 UPDATE users
-SET name = $2, email = $3, updated_at = now()
+SET name = $2, email = $3, phone = $4, updated_at = now()
 WHERE id = $1
-RETURNING id, name, email, password_hash, role, tenant_id, created_at, updated_at, avatar_url
+RETURNING id, name, email, password_hash, role, tenant_id, created_at, updated_at, avatar_url, phone
 `
 
 type UpdateUserParams struct {
 	ID    pgtype.UUID `json:"id"`
 	Name  string      `json:"name"`
 	Email string      `json:"email"`
+	Phone string      `json:"phone"`
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
-	row := q.db.QueryRow(ctx, updateUser, arg.ID, arg.Name, arg.Email)
+	row := q.db.QueryRow(ctx, updateUser,
+		arg.ID,
+		arg.Name,
+		arg.Email,
+		arg.Phone,
+	)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -118,6 +129,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AvatarUrl,
+		&i.Phone,
 	)
 	return i, err
 }

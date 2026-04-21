@@ -69,6 +69,15 @@ export default function Profile() {
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
 
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedPhone) {
+      showToast('Name, email, and phone are required.', 'error');
+      return;
+    }
+
     if (password && password !== confirmPassword) {
       showToast('Passwords do not match.', 'error');
       return;
@@ -79,9 +88,9 @@ export default function Profile() {
     }
 
     const payload: { name: string; email: string; phone: string; password?: string } = {
-      name,
-      email,
-      phone,
+      name: trimmedName,
+      email: trimmedEmail,
+      phone: trimmedPhone,
     };
     if (password) payload.password = password;
 

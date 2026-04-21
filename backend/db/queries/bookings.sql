@@ -33,5 +33,6 @@ FROM bookings b
 JOIN courts c ON c.id = b.court_id
 JOIN tenants t ON t.id = c.tenant_id
 WHERE b.user_id = $1
+  AND b.status = 'CONFIRMED'
 ORDER BY b.start_time DESC
 LIMIT 50;

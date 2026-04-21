@@ -22,13 +22,22 @@ export function SignupModal({ open, onClose, onSwitchToLogin }: SignupModalProps
     e.preventDefault();
     setError('');
 
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedPhone) {
+      setError('Name, email, and phone are required.');
+      return;
+    }
+
     if (password.length < 6) {
       setError('Password must be at least 6 characters.');
       return;
     }
 
     signup.mutate(
-      { name, email, phone, password },
+      { name: trimmedName, email: trimmedEmail, phone: trimmedPhone, password },
       {
         onSuccess: () => {
           onClose();
