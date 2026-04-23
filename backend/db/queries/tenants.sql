@@ -1,15 +1,36 @@
 -- name: ListTenants :many
-SELECT * FROM tenants
-ORDER BY name;
+SELECT
+    t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.created_at, t.updated_at, t.latitude, t.longitude,
+    COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
+    COALESCE((MODE() WITHIN GROUP (ORDER BY c.surface_type))::TEXT, '') AS primary_surface_type
+FROM tenants t
+LEFT JOIN courts c ON c.tenant_id = t.id
+GROUP BY t.id
+ORDER BY t.name;
 
 -- name: GetTenantByID :one
-SELECT * FROM tenants
-WHERE id = $1;
+SELECT
+    t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.created_at, t.updated_at, t.latitude, t.longitude,
+    COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
+    COALESCE((MODE() WITHIN GROUP (ORDER BY c.surface_type))::TEXT, '') AS primary_surface_type
+FROM tenants t
+LEFT JOIN courts c ON c.tenant_id = t.id
+WHERE t.id = $1
+GROUP BY t.id;
 
 -- name: GetTenantsByCity :many
-SELECT * FROM tenants
-WHERE city = $1
-ORDER BY rating DESC;
+SELECT
+    t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.created_at, t.updated_at, t.latitude, t.longitude,
+    COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
+    COALESCE((MODE() WITHIN GROUP (ORDER BY c.surface_type))::TEXT, '') AS primary_surface_type
+FROM tenants t
+LEFT JOIN courts c ON c.tenant_id = t.id
+WHERE t.city = $1
+GROUP BY t.id
+ORDER BY t.rating DESC;
 
 -- name: UpdateTenantImageURL :exec
 UPDATE tenants

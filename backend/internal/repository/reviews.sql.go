@@ -86,7 +86,8 @@ SELECT
     r.rating,
     r.comment,
     r.created_at,
-    u.name AS user_name
+    u.name AS user_name,
+    u.avatar_url AS user_avatar
 FROM reviews r
 JOIN users u ON u.id = r.user_id
 WHERE r.tenant_id = $1
@@ -94,11 +95,12 @@ ORDER BY r.created_at DESC
 `
 
 type ListReviewsByTenantRow struct {
-	ID        pgtype.UUID        `json:"id"`
-	Rating    int32              `json:"rating"`
-	Comment   string             `json:"comment"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UserName  string             `json:"user_name"`
+	ID         pgtype.UUID        `json:"id"`
+	Rating     int32              `json:"rating"`
+	Comment    string             `json:"comment"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	UserName   string             `json:"user_name"`
+	UserAvatar string             `json:"user_avatar"`
 }
 
 func (q *Queries) ListReviewsByTenant(ctx context.Context, tenantID pgtype.UUID) ([]ListReviewsByTenantRow, error) {
@@ -116,6 +118,7 @@ func (q *Queries) ListReviewsByTenant(ctx context.Context, tenantID pgtype.UUID)
 			&i.Comment,
 			&i.CreatedAt,
 			&i.UserName,
+			&i.UserAvatar,
 		); err != nil {
 			return nil, err
 		}

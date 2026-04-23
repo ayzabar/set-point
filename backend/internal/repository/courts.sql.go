@@ -47,6 +47,24 @@ func (q *Queries) CreateCourt(ctx context.Context, arg CreateCourtParams) (Court
 	return i, err
 }
 
+const deleteCourt = `-- name: DeleteCourt :execrows
+DELETE FROM courts
+WHERE id = $1 AND tenant_id = $2
+`
+
+type DeleteCourtParams struct {
+	ID       pgtype.UUID `json:"id"`
+	TenantID pgtype.UUID `json:"tenant_id"`
+}
+
+func (q *Queries) DeleteCourt(ctx context.Context, arg DeleteCourtParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteCourt, arg.ID, arg.TenantID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getCourtByID = `-- name: GetCourtByID :one
 SELECT id, tenant_id, name, surface_type, is_indoor, created_at, updated_at, base_hourly_price FROM courts
 WHERE id = $1

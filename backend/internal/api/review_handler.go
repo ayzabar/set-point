@@ -7,6 +7,7 @@ import (
 
 	"github.com/SetPointSaaS/backend/internal/middleware"
 	"github.com/SetPointSaaS/backend/internal/service"
+	"github.com/SetPointSaaS/backend/internal/util"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -76,7 +77,7 @@ func (h *ReviewHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, map[string]string{
-		"id": uuidToString(review.ID),
+		"id": util.UUIDToString(review.ID),
 	})
 }
 

@@ -127,6 +127,7 @@ func main() {
 			r.Get("/tenant/courts", courtHandler.ListOwn)
 			r.Post("/tenant/courts", courtHandler.Create)
 			r.Put("/tenant/courts/{courtID}", courtHandler.Update)
+			r.Delete("/tenant/courts/{courtID}", courtHandler.Delete)
 			r.Post("/tenant/courts/{courtID}/block", dashboardHandler.BlockCourt)
 			r.Post("/tenant/upload", uploadHandler.UploadImage)
 		})

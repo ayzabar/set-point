@@ -2,11 +2,13 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/SetPointSaaS/backend/internal/middleware"
 	"github.com/SetPointSaaS/backend/internal/repository"
 	"github.com/SetPointSaaS/backend/internal/service"
+	"github.com/SetPointSaaS/backend/internal/util"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -21,12 +23,12 @@ type courtResponse struct {
 
 func toCourtResponse(c repository.Court) courtResponse {
 	return courtResponse{
-		ID:              uuidToString(c.ID),
+		ID:              util.UUIDToString(c.ID),
 		Name:            c.Name,
-		TenantID:        uuidToString(c.TenantID),
+		TenantID:        util.UUIDToString(c.TenantID),
 		SurfaceType:     string(c.SurfaceType),
 		IsIndoor:        c.IsIndoor,
-		BaseHourlyPrice: numericToFloat(c.BaseHourlyPrice),
+		BaseHourlyPrice: util.NumericToFloat(c.BaseHourlyPrice),
 	}
 }
 
@@ -41,7 +43,7 @@ func NewCourtHandler(svc *service.CourtService) *CourtHandler {
 // GET /api/v1/tenants/{tenantID}/courts
 func (h *CourtHandler) ListByTenant(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "tenantID")
-	uuid, err := parseUUID(idParam)
+	uuid, err := util.ParseUUID(idParam)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid tenant ID")
 		return
@@ -144,4 +146,26 @@ func (h *CourtHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, toCourtResponse(court))
+}
+
+// DELETE /api/v1/tenant/courts/{courtID}
+func (h *CourtHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	claims := middleware.GetClaims(r.Context())
+	if claims == nil || claims.TenantID == "" {
+		writeError(w, http.StatusForbidden, "tenant context required")
+		return
+	}
+
+	courtID := chi.URLParam(r, "courtID")
+
+	if err := h.svc.Delete(r.Context(), claims.TenantID, courtID); err != nil {
+		if errors.Is(err, service.ErrCourtNotFound) {
+			writeError(w, http.StatusNotFound, "court not found")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "failed to delete court")
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }

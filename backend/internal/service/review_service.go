@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/SetPointSaaS/backend/internal/repository"
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/SetPointSaaS/backend/internal/util"
 )
 
 var (
@@ -17,11 +17,12 @@ var (
 )
 
 type ReviewRow struct {
-	ID        string `json:"id"`
-	Rating    int32  `json:"rating"`
-	Comment   string `json:"comment"`
-	CreatedAt string `json:"createdAt"`
-	UserName  string `json:"userName"`
+	ID         string `json:"id"`
+	Rating     int32  `json:"rating"`
+	Comment    string `json:"comment"`
+	CreatedAt  string `json:"createdAt"`
+	UserName   string `json:"userName"`
+	UserAvatar string `json:"userAvatar"`
 }
 
 type UserBookingRow struct {
@@ -45,7 +46,7 @@ func NewReviewService(q *repository.Queries) *ReviewService {
 }
 
 func (s *ReviewService) ListByTenant(ctx context.Context, tenantIDStr string) ([]ReviewRow, error) {
-	tid, err := parseUUID(tenantIDStr)
+	tid, err := util.ParseUUID(tenantIDStr)
 	if err != nil {
 		return nil, fmt.Errorf("invalid tenant ID: %w", err)
 	}
@@ -58,22 +59,23 @@ func (s *ReviewService) ListByTenant(ctx context.Context, tenantIDStr string) ([
 	result := make([]ReviewRow, 0, len(rows))
 	for _, r := range rows {
 		result = append(result, ReviewRow{
-			ID:        uuidToString(r.ID),
-			Rating:    r.Rating,
-			Comment:   r.Comment,
-			CreatedAt: formatTS(r.CreatedAt),
-			UserName:  r.UserName,
+			ID:         util.UUIDToString(r.ID),
+			Rating:     r.Rating,
+			Comment:    r.Comment,
+			CreatedAt:  util.FormatTimestamp(r.CreatedAt),
+			UserName:   r.UserName,
+			UserAvatar: r.UserAvatar,
 		})
 	}
 	return result, nil
 }
 
 func (s *ReviewService) Create(ctx context.Context, userIDStr, bookingIDStr string, rating int32, comment string) (repository.Review, error) {
-	uid, err := parseUUID(userIDStr)
+	uid, err := util.ParseUUID(userIDStr)
 	if err != nil {
 		return repository.Review{}, fmt.Errorf("invalid user ID: %w", err)
 	}
-	bid, err := parseUUID(bookingIDStr)
+	bid, err := util.ParseUUID(bookingIDStr)
 	if err != nil {
 		return repository.Review{}, fmt.Errorf("invalid booking ID: %w", err)
 	}
@@ -84,7 +86,7 @@ func (s *ReviewService) Create(ctx context.Context, userIDStr, bookingIDStr stri
 		return repository.Review{}, fmt.Errorf("booking not found: %w", err)
 	}
 
-	if uuidToString(booking.UserID) != userIDStr {
+	if util.UUIDToString(booking.UserID) != userIDStr {
 		return repository.Review{}, ErrBookingNotOwned
 	}
 
@@ -127,7 +129,7 @@ func (s *ReviewService) Create(ctx context.Context, userIDStr, bookingIDStr stri
 }
 
 func (s *ReviewService) GetUserBookings(ctx context.Context, userIDStr string) ([]UserBookingRow, error) {
-	uid, err := parseUUID(userIDStr)
+	uid, err := util.ParseUUID(userIDStr)
 	if err != nil {
 		return nil, fmt.Errorf("invalid user ID: %w", err)
 	}
@@ -145,23 +147,17 @@ func (s *ReviewService) GetUserBookings(ctx context.Context, userIDStr string) (
 			uiStatus = "UPCOMING"
 		}
 		result = append(result, UserBookingRow{
-			BookingID:   uuidToString(r.BookingID),
-			StartTime:   formatTS(r.StartTime),
-			EndTime:     formatTS(r.EndTime),
-			Price:       numericToFloat(r.Price),
+			BookingID:   util.UUIDToString(r.BookingID),
+			StartTime:   util.FormatTimestamp(r.StartTime),
+			EndTime:     util.FormatTimestamp(r.EndTime),
+			Price:       util.NumericToFloat(r.Price),
 			Status:      uiStatus,
 			CourtName:   r.CourtName,
 			TenantName:  r.TenantName,
-			TenantID:    uuidToString(r.TenantID),
+			TenantID:    util.UUIDToString(r.TenantID),
 			HasReviewed: r.HasReviewed,
 		})
 	}
 	return result, nil
 }
 
-func formatTS(ts pgtype.Timestamptz) string {
-	if !ts.Valid {
-		return ""
-	}
-	return ts.Time.UTC().Format(time.RFC3339)
-}

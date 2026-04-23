@@ -12,13 +12,35 @@ import (
 )
 
 const getTenantByID = `-- name: GetTenantByID :one
-SELECT id, name, address, city, rating, image_url, created_at, updated_at FROM tenants
-WHERE id = $1
+SELECT
+    t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.created_at, t.updated_at, t.latitude, t.longitude,
+    COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
+    COALESCE((MODE() WITHIN GROUP (ORDER BY c.surface_type))::TEXT, '') AS primary_surface_type
+FROM tenants t
+LEFT JOIN courts c ON c.tenant_id = t.id
+WHERE t.id = $1
+GROUP BY t.id
 `
 
-func (q *Queries) GetTenantByID(ctx context.Context, id pgtype.UUID) (Tenant, error) {
+type GetTenantByIDRow struct {
+	ID                 pgtype.UUID        `json:"id"`
+	Name               string             `json:"name"`
+	Address            string             `json:"address"`
+	City               string             `json:"city"`
+	Rating             pgtype.Numeric     `json:"rating"`
+	ImageUrl           string             `json:"image_url"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	Latitude           pgtype.Float8      `json:"latitude"`
+	Longitude          pgtype.Float8      `json:"longitude"`
+	MinHourlyPrice     pgtype.Numeric     `json:"min_hourly_price"`
+	PrimarySurfaceType interface{}        `json:"primary_surface_type"`
+}
+
+func (q *Queries) GetTenantByID(ctx context.Context, id pgtype.UUID) (GetTenantByIDRow, error) {
 	row := q.db.QueryRow(ctx, getTenantByID, id)
-	var i Tenant
+	var i GetTenantByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -28,25 +50,51 @@ func (q *Queries) GetTenantByID(ctx context.Context, id pgtype.UUID) (Tenant, er
 		&i.ImageUrl,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Latitude,
+		&i.Longitude,
+		&i.MinHourlyPrice,
+		&i.PrimarySurfaceType,
 	)
 	return i, err
 }
 
 const getTenantsByCity = `-- name: GetTenantsByCity :many
-SELECT id, name, address, city, rating, image_url, created_at, updated_at FROM tenants
-WHERE city = $1
-ORDER BY rating DESC
+SELECT
+    t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.created_at, t.updated_at, t.latitude, t.longitude,
+    COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
+    COALESCE((MODE() WITHIN GROUP (ORDER BY c.surface_type))::TEXT, '') AS primary_surface_type
+FROM tenants t
+LEFT JOIN courts c ON c.tenant_id = t.id
+WHERE t.city = $1
+GROUP BY t.id
+ORDER BY t.rating DESC
 `
 
-func (q *Queries) GetTenantsByCity(ctx context.Context, city string) ([]Tenant, error) {
+type GetTenantsByCityRow struct {
+	ID                 pgtype.UUID        `json:"id"`
+	Name               string             `json:"name"`
+	Address            string             `json:"address"`
+	City               string             `json:"city"`
+	Rating             pgtype.Numeric     `json:"rating"`
+	ImageUrl           string             `json:"image_url"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	Latitude           pgtype.Float8      `json:"latitude"`
+	Longitude          pgtype.Float8      `json:"longitude"`
+	MinHourlyPrice     pgtype.Numeric     `json:"min_hourly_price"`
+	PrimarySurfaceType interface{}        `json:"primary_surface_type"`
+}
+
+func (q *Queries) GetTenantsByCity(ctx context.Context, city string) ([]GetTenantsByCityRow, error) {
 	rows, err := q.db.Query(ctx, getTenantsByCity, city)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Tenant
+	var items []GetTenantsByCityRow
 	for rows.Next() {
-		var i Tenant
+		var i GetTenantsByCityRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -56,6 +104,10 @@ func (q *Queries) GetTenantsByCity(ctx context.Context, city string) ([]Tenant, 
 			&i.ImageUrl,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Latitude,
+			&i.Longitude,
+			&i.MinHourlyPrice,
+			&i.PrimarySurfaceType,
 		); err != nil {
 			return nil, err
 		}
@@ -68,19 +120,41 @@ func (q *Queries) GetTenantsByCity(ctx context.Context, city string) ([]Tenant, 
 }
 
 const listTenants = `-- name: ListTenants :many
-SELECT id, name, address, city, rating, image_url, created_at, updated_at FROM tenants
-ORDER BY name
+SELECT
+    t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.created_at, t.updated_at, t.latitude, t.longitude,
+    COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
+    COALESCE((MODE() WITHIN GROUP (ORDER BY c.surface_type))::TEXT, '') AS primary_surface_type
+FROM tenants t
+LEFT JOIN courts c ON c.tenant_id = t.id
+GROUP BY t.id
+ORDER BY t.name
 `
 
-func (q *Queries) ListTenants(ctx context.Context) ([]Tenant, error) {
+type ListTenantsRow struct {
+	ID                 pgtype.UUID        `json:"id"`
+	Name               string             `json:"name"`
+	Address            string             `json:"address"`
+	City               string             `json:"city"`
+	Rating             pgtype.Numeric     `json:"rating"`
+	ImageUrl           string             `json:"image_url"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	Latitude           pgtype.Float8      `json:"latitude"`
+	Longitude          pgtype.Float8      `json:"longitude"`
+	MinHourlyPrice     pgtype.Numeric     `json:"min_hourly_price"`
+	PrimarySurfaceType interface{}        `json:"primary_surface_type"`
+}
+
+func (q *Queries) ListTenants(ctx context.Context) ([]ListTenantsRow, error) {
 	rows, err := q.db.Query(ctx, listTenants)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Tenant
+	var items []ListTenantsRow
 	for rows.Next() {
-		var i Tenant
+		var i ListTenantsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -90,6 +164,10 @@ func (q *Queries) ListTenants(ctx context.Context) ([]Tenant, error) {
 			&i.ImageUrl,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Latitude,
+			&i.Longitude,
+			&i.MinHourlyPrice,
+			&i.PrimarySurfaceType,
 		); err != nil {
 			return nil, err
 		}

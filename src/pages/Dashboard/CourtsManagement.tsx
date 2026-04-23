@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useOwnCourts } from '../../api/hooks';
+import { useOwnCourts, useDeleteCourt } from '../../api/hooks';
 import { CourtModal } from './CourtModal';
 import type { Court } from '../../types';
 
@@ -18,6 +18,7 @@ const envBadge = {
 
 export function CourtsManagement() {
   const { data: courts, isLoading } = useOwnCourts();
+  const deleteCourt = useDeleteCourt();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCourt, setEditingCourt] = useState<Court | null>(null);
 
@@ -34,6 +35,11 @@ export function CourtsManagement() {
   const closeModal = () => {
     setModalOpen(false);
     setEditingCourt(null);
+  };
+
+  const handleDelete = (court: Court) => {
+    if (!window.confirm(`Delete "${court.name}"? This cannot be undone.`)) return;
+    deleteCourt.mutate(court.id);
   };
 
   return (
@@ -95,12 +101,23 @@ export function CourtsManagement() {
                       <h3 className="text-lg font-bold text-primary leading-tight">
                         {court.name}
                       </h3>
-                      <button
-                        onClick={() => openEdit(court)}
-                        className="text-secondary hover:text-primary transition-colors p-1"
-                      >
-                        <span className="material-symbols-outlined text-[20px]">edit</span>
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => openEdit(court)}
+                          className="text-secondary hover:text-primary transition-colors p-1"
+                          aria-label="Edit court"
+                        >
+                          <span className="material-symbols-outlined text-[20px]">edit</span>
+                        </button>
+                        <button
+                          onClick={() => handleDelete(court)}
+                          disabled={deleteCourt.isPending}
+                          className="text-secondary hover:text-error transition-colors p-1 disabled:opacity-50"
+                          aria-label="Delete court"
+                        >
+                          <span className="material-symbols-outlined text-[20px]">delete</span>
+                        </button>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap gap-2 mb-6">

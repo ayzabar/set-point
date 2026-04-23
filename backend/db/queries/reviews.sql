@@ -4,7 +4,8 @@ SELECT
     r.rating,
     r.comment,
     r.created_at,
-    u.name AS user_name
+    u.name AS user_name,
+    u.avatar_url AS user_avatar
 FROM reviews r
 JOIN users u ON u.id = r.user_id
 WHERE r.tenant_id = $1

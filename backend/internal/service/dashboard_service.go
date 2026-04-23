@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/SetPointSaaS/backend/internal/repository"
+	"github.com/SetPointSaaS/backend/internal/util"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -39,7 +40,7 @@ func NewDashboardService(q *repository.Queries) *DashboardService {
 }
 
 func (s *DashboardService) GetStats(ctx context.Context, tenantID string) (*StatsResult, error) {
-	tid, err := parseUUID(tenantID)
+	tid, err := util.ParseUUID(tenantID)
 	if err != nil {
 		return nil, fmt.Errorf("invalid tenant ID: %w", err)
 	}
@@ -57,7 +58,7 @@ func (s *DashboardService) GetStats(ctx context.Context, tenantID string) (*Stat
 		return nil, fmt.Errorf("revenue query: %w", err)
 	}
 
-	rev := numericToFloat(row.TotalRevenue)
+	rev := util.NumericToFloat(row.TotalRevenue)
 
 	return &StatsResult{
 		TotalRevenue:  rev,
@@ -66,7 +67,7 @@ func (s *DashboardService) GetStats(ctx context.Context, tenantID string) (*Stat
 }
 
 func (s *DashboardService) GetBookings(ctx context.Context, tenantID, status string) ([]BookingRow, error) {
-	tid, err := parseUUID(tenantID)
+	tid, err := util.ParseUUID(tenantID)
 	if err != nil {
 		return nil, fmt.Errorf("invalid tenant ID: %w", err)
 	}
@@ -90,15 +91,15 @@ func (s *DashboardService) GetBookings(ctx context.Context, tenantID, status str
 }
 
 func (s *DashboardService) BlockCourt(ctx context.Context, tenantID, userID, courtID, date, startTime, endTime string) (string, error) {
-	tid, err := parseUUID(tenantID)
+	tid, err := util.ParseUUID(tenantID)
 	if err != nil {
 		return "", fmt.Errorf("invalid tenant ID: %w", err)
 	}
-	cid, err := parseUUID(courtID)
+	cid, err := util.ParseUUID(courtID)
 	if err != nil {
 		return "", fmt.Errorf("invalid court ID: %w", err)
 	}
-	uid, err := parseUUID(userID)
+	uid, err := util.ParseUUID(userID)
 	if err != nil {
 		return "", fmt.Errorf("invalid user ID: %w", err)
 	}
@@ -138,25 +139,17 @@ func (s *DashboardService) BlockCourt(ctx context.Context, tenantID, userID, cou
 		return "", fmt.Errorf("create block: %w", err)
 	}
 
-	return uuidToString(booking.ID), nil
-}
-
-func numericToFloat(n pgtype.Numeric) float64 {
-	f, err := n.Float64Value()
-	if err != nil || !f.Valid {
-		return 0
-	}
-	return f.Float64
+	return util.UUIDToString(booking.ID), nil
 }
 
 func mapBookings(rows []repository.GetTenantBookingsRow) []BookingRow {
 	result := make([]BookingRow, 0, len(rows))
 	for _, r := range rows {
 		result = append(result, BookingRow{
-			BookingID: uuidToString(r.BookingID),
-			StartTime: formatTimestamptz(r.StartTime),
-			EndTime:   formatTimestamptz(r.EndTime),
-			Price:     numericToFloat(r.Price),
+			BookingID: util.UUIDToString(r.BookingID),
+			StartTime: util.FormatTimestamp(r.StartTime),
+			EndTime:   util.FormatTimestamp(r.EndTime),
+			Price:     util.NumericToFloat(r.Price),
 			Status:    string(r.Status),
 			CourtName: r.CourtName,
 			UserName:  r.UserName,
@@ -169,10 +162,10 @@ func mapBookingsByStatus(rows []repository.GetTenantBookingsByStatusRow) []Booki
 	result := make([]BookingRow, 0, len(rows))
 	for _, r := range rows {
 		result = append(result, BookingRow{
-			BookingID: uuidToString(r.BookingID),
-			StartTime: formatTimestamptz(r.StartTime),
-			EndTime:   formatTimestamptz(r.EndTime),
-			Price:     numericToFloat(r.Price),
+			BookingID: util.UUIDToString(r.BookingID),
+			StartTime: util.FormatTimestamp(r.StartTime),
+			EndTime:   util.FormatTimestamp(r.EndTime),
+			Price:     util.NumericToFloat(r.Price),
 			Status:    string(r.Status),
 			CourtName: r.CourtName,
 			UserName:  r.UserName,
@@ -181,9 +174,3 @@ func mapBookingsByStatus(rows []repository.GetTenantBookingsByStatusRow) []Booki
 	return result
 }
 
-func formatTimestamptz(ts pgtype.Timestamptz) string {
-	if !ts.Valid {
-		return ""
-	}
-	return ts.Time.UTC().Format(time.RFC3339)
-}

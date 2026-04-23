@@ -47,6 +47,8 @@ func main() {
 		City     string
 		Rating   float64
 		ImageURL string
+		Lat      float64
+		Lng      float64
 	}{
 		{
 			Name:     "Bilkent Sports Intl.",
@@ -54,6 +56,7 @@ func main() {
 			City:     "Ankara",
 			Rating:   9.4,
 			ImageURL: "https://lh3.googleusercontent.com/aida-public/AB6AXuCECtUWPmcUeHaL7vq4jW97N3Sl_XMBIUZqEX_oNr9Am7aazsD1oyDBkTEzaxLwz2UFBtl8IMccTr-pCwmFvEUEABWXSSKbK5zmz0X5oQMF_NKCOCBCUookbt2OndWRbP0ofw0O-MVM24ja0lKf-JDMLmeKsnHYl0G2DcuMmGTYVgWOmLJW2Dq2Hq0ebXiUyitgz7htUkyOB7ljP-AuiKw2QSoPMqyRYFAQC0Ywub1GMV80YHjOroJ6zOWbrx_l9gg552eycGX7c2Zi",
+			Lat:      39.8673, Lng: 32.7495,
 		},
 		{
 			Name:     "Koza Tennis Academy",
@@ -61,6 +64,7 @@ func main() {
 			City:     "Ankara",
 			Rating:   8.9,
 			ImageURL: "https://lh3.googleusercontent.com/aida-public/AB6AXuATOF7Pg9THb13v3omJ-f71McoXDouHRWlO3TYCrDdHZH2TI4NFkkWP0j9fWMb_fv1CVOGJB_NSCCMDjFRxRYHZUGaT4Ga5-SB9beMnmuAotTql9XIwFbxdPaPk02LL9vLyuRcGcA8JnZGppTwXN1I4OcFoPIK9liKQ1UWnKMP1JzQAmhU8XJzHKiDbnIZiKCXvR6I0eV6WVWzCxMu3JTE-Iibr12-uZTztbpKIV4lZ1totOjJnu9JXkQ-JrsARCVc_Nq_3qIxamt99",
+			Lat:      39.8845, Lng: 32.8519,
 		},
 		{
 			Name:     "Levent Tenis Kulübü",
@@ -68,6 +72,7 @@ func main() {
 			City:     "İstanbul",
 			Rating:   9.1,
 			ImageURL: "https://lh3.googleusercontent.com/aida-public/AB6AXuDtk6BPUQ2fbaAeGnZSVEZ6YI_0l-zGR0I0yGLjgLfo6L3Gh5DbX3jSOncovj9yVk_pRTl1BIoJLY6iJCTlyQxPPxEozxlWPFe8eNhVlvlaAS-69EmLoJEwfz5YRy4V4rUA_byl8DKLAyNU5Cxj7QVaVacVq2tSXBiK4c7DTZbtDoCNgYCdQR6NzaAHtY9lFgaelxX63JMp0TCVVx8xwf1VCYxVSaB0u-I8RdHxWyinKmIx5DhPA70NFvGXfwk1Sd5M0y2TpNqDk_Ef",
+			Lat:      41.0814, Lng: 29.0094,
 		},
 		{
 			Name:     "Fenerbahçe Spor Kulübü Tenis",
@@ -75,6 +80,7 @@ func main() {
 			City:     "İstanbul",
 			Rating:   9.6,
 			ImageURL: "https://lh3.googleusercontent.com/aida-public/AB6AXuBhU4RhWVIbWOsw-Y16HQ7cDXNdG-uiJmVNzBlqJj6NPY1n61J6OLMiuVcCRtY1AJY2Mxmr5mYc-n2GRB-PMQIEUzOjJXL1RFhCt4JBSkCF_GYCLhmezkJISOB-tS2P9tCaGy8FTZ-fNu85JU68EeEFYl8E41TXj6ZGypOvzfrNsEPiA-VnyOnrS-It29agNG4taZA90IJQHTYlyz3XkIHp1JbS5MVJ--9q2H-YHZPcacvJaKRUhwM07cJn7lF9dog8Q2qbsiIkVG4i",
+			Lat:      40.9886, Lng: 29.0376,
 		},
 		{
 			Name:     "Karşıyaka Tenis & Yaşam",
@@ -82,6 +88,7 @@ func main() {
 			City:     "İzmir",
 			Rating:   8.7,
 			ImageURL: "https://lh3.googleusercontent.com/aida-public/AB6AXuCECtUWPmcUeHaL7vq4jW97N3Sl_XMBIUZqEX_oNr9Am7aazsD1oyDBkTEzaxLwz2UFBtl8IMccTr-pCwmFvEUEABWXSSKbK5zmz0X5oQMF_NKCOCBCUookbt2OndWRbP0ofw0O-MVM24ja0lKf-JDMLmeKsnHYl0G2DcuMmGTYVgWOmLJW2Dq2Hq0ebXiUyitgz7htUkyOB7ljP-AuiKw2QSoPMqyRYFAQC0Ywub1GMV80YHjOroJ6zOWbrx_l9gg552eycGX7c2Zi",
+			Lat:      38.4593, Lng: 27.1139,
 		},
 		{
 			Name:     "Bornova Sports Park",
@@ -89,6 +96,7 @@ func main() {
 			City:     "İzmir",
 			Rating:   8.4,
 			ImageURL: "https://lh3.googleusercontent.com/aida-public/AB6AXuATOF7Pg9THb13v3omJ-f71McoXDouHRWlO3TYCrDdHZH2TI4NFkkWP0j9fWMb_fv1CVOGJB_NSCCMDjFRxRYHZUGaT4Ga5-SB9beMnmuAotTql9XIwFbxdPaPk02LL9vLyuRcGcA8JnZGppTwXN1I4OcFoPIK9liKQ1UWnKMP1JzQAmhU8XJzHKiDbnIZiKCXvR6I0eV6WVWzCxMu3JTE-Iibr12-uZTztbpKIV4lZ1totOjJnu9JXkQ-JrsARCVc_Nq_3qIxamt99",
+			Lat:      38.4617, Lng: 27.2189,
 		},
 		{
 			Name:     "Lara Beach Tennis Club",
@@ -96,6 +104,7 @@ func main() {
 			City:     "Antalya",
 			Rating:   9.2,
 			ImageURL: "https://lh3.googleusercontent.com/aida-public/AB6AXuDtk6BPUQ2fbaAeGnZSVEZ6YI_0l-zGR0I0yGLjgLfo6L3Gh5DbX3jSOncovj9yVk_pRTl1BIoJLY6iJCTlyQxPPxEozxlWPFe8eNhVlvlaAS-69EmLoJEwfz5YRy4V4rUA_byl8DKLAyNU5Cxj7QVaVacVq2tSXBiK4c7DTZbtDoCNgYCdQR6NzaAHtY9lFgaelxX63JMp0TCVVx8xwf1VCYxVSaB0u-I8RdHxWyinKmIx5DhPA70NFvGXfwk1Sd5M0y2TpNqDk_Ef",
+			Lat:      36.8506, Lng: 30.8077,
 		},
 		{
 			Name:     "Nilüfer Özel Spor Tesisleri",
@@ -103,6 +112,7 @@ func main() {
 			City:     "Bursa",
 			Rating:   8.5,
 			ImageURL: "https://lh3.googleusercontent.com/aida-public/AB6AXuBhU4RhWVIbWOsw-Y16HQ7cDXNdG-uiJmVNzBlqJj6NPY1n61J6OLMiuVcCRtY1AJY2Mxmr5mYc-n2GRB-PMQIEUzOjJXL1RFhCt4JBSkCF_GYCLhmezkJISOB-tS2P9tCaGy8FTZ-fNu85JU68EeEFYl8E41TXj6ZGypOvzfrNsEPiA-VnyOnrS-It29agNG4taZA90IJQHTYlyz3XkIHp1JbS5MVJ--9q2H-YHZPcacvJaKRUhwM07cJn7lF9dog8Q2qbsiIkVG4i",
+			Lat:      40.2189, Lng: 28.9744,
 		},
 		{
 			Name:     "Mersin Marina Tennis",
@@ -110,6 +120,7 @@ func main() {
 			City:     "Mersin",
 			Rating:   8.8,
 			ImageURL: "https://lh3.googleusercontent.com/aida-public/AB6AXuCECtUWPmcUeHaL7vq4jW97N3Sl_XMBIUZqEX_oNr9Am7aazsD1oyDBkTEzaxLwz2UFBtl8IMccTr-pCwmFvEUEABWXSSKbK5zmz0X5oQMF_NKCOCBCUookbt2OndWRbP0ofw0O-MVM24ja0lKf-JDMLmeKsnHYl0G2DcuMmGTYVgWOmLJW2Dq2Hq0ebXiUyitgz7htUkyOB7ljP-AuiKw2QSoPMqyRYFAQC0Ywub1GMV80YHjOroJ6zOWbrx_l9gg552eycGX7c2Zi",
+			Lat:      36.7926, Lng: 34.6254,
 		},
 		{
 			Name:     "Gaziantep Allstar Courts",
@@ -117,6 +128,7 @@ func main() {
 			City:     "Gaziantep",
 			Rating:   8.3,
 			ImageURL: "https://lh3.googleusercontent.com/aida-public/AB6AXuDtk6BPUQ2fbaAeGnZSVEZ6YI_0l-zGR0I0yGLjgLfo6L3Gh5DbX3jSOncovj9yVk_pRTl1BIoJLY6iJCTlyQxPPxEozxlWPFe8eNhVlvlaAS-69EmLoJEwfz5YRy4V4rUA_byl8DKLAyNU5Cxj7QVaVacVq2tSXBiK4c7DTZbtDoCNgYCdQR6NzaAHtY9lFgaelxX63JMp0TCVVx8xwf1VCYxVSaB0u-I8RdHxWyinKmIx5DhPA70NFvGXfwk1Sd5M0y2TpNqDk_Ef",
+			Lat:      37.0662, Lng: 37.3833,
 		},
 	}
 
@@ -151,11 +163,11 @@ func main() {
 	for i, t := range tenants {
 		var tenantID string
 		err := pool.QueryRow(ctx, `
-			INSERT INTO tenants (name, address, city, rating, image_url)
-			VALUES ($1, $2, $3, $4, $5)
+			INSERT INTO tenants (name, address, city, rating, image_url, latitude, longitude)
+			VALUES ($1, $2, $3, $4, $5, $6, $7)
 			ON CONFLICT DO NOTHING
 			RETURNING id
-		`, t.Name, t.Address, t.City, t.Rating, t.ImageURL).Scan(&tenantID)
+		`, t.Name, t.Address, t.City, t.Rating, t.ImageURL, t.Lat, t.Lng).Scan(&tenantID)
 
 		if err != nil {
 			log.Printf("  ⏭️  Tenant '%s' already exists or error: %v", t.Name, err)

@@ -17,3 +17,7 @@ UPDATE courts
 SET name = $3, surface_type = $4, is_indoor = $5, base_hourly_price = $6, updated_at = now()
 WHERE id = $1 AND tenant_id = $2
 RETURNING *;
+
+-- name: DeleteCourt :execrows
+DELETE FROM courts
+WHERE id = $1 AND tenant_id = $2;

@@ -10,6 +10,7 @@ import (
 	"github.com/SetPointSaaS/backend/internal/middleware"
 	"github.com/SetPointSaaS/backend/internal/repository"
 	"github.com/SetPointSaaS/backend/internal/service"
+	"github.com/SetPointSaaS/backend/internal/util"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -94,7 +95,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, map[string]string{
-		"id":    uuidToString(user.ID),
+		"id":    util.UUIDToString(user.ID),
 		"email": user.Email,
 		"role":  string(user.Role),
 	})

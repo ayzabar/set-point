@@ -4,30 +4,42 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/SetPointSaaS/backend/internal/repository"
 	"github.com/SetPointSaaS/backend/internal/service"
+	"github.com/SetPointSaaS/backend/internal/util"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 )
 
 type tenantResponse struct {
-	ID       string  `json:"id"`
-	Name     string  `json:"name"`
-	Address  string  `json:"address"`
-	City     string  `json:"city"`
-	Rating   float64 `json:"rating"`
-	ImageURL string  `json:"imageUrl"`
+	ID             string   `json:"id"`
+	Name           string   `json:"name"`
+	Address        string   `json:"address"`
+	City           string   `json:"city"`
+	Rating         float64  `json:"rating"`
+	ImageURL       string   `json:"imageUrl"`
+	Latitude       *float64 `json:"latitude,omitempty"`
+	Longitude      *float64 `json:"longitude,omitempty"`
+	SurfaceType    string   `json:"surfaceType,omitempty"`
+	MinHourlyPrice *float64 `json:"minHourlyPrice,omitempty"`
 }
 
-func toTenantResponse(t repository.Tenant) tenantResponse {
-	return tenantResponse{
-		ID:       uuidToString(t.ID),
-		Name:     t.Name,
-		Address:  t.Address,
-		City:     t.City,
-		Rating:   numericToFloat(t.Rating),
-		ImageURL: t.ImageUrl,
+func toTenantResponse(t service.TenantView) tenantResponse {
+	resp := tenantResponse{
+		ID:          t.ID,
+		Name:        t.Name,
+		Address:     t.Address,
+		City:        t.City,
+		Rating:      t.Rating,
+		ImageURL:    t.ImageURL,
+		Latitude:    t.Latitude,
+		Longitude:   t.Longitude,
+		SurfaceType: t.PrimarySurfaceType,
 	}
+	if t.MinHourlyPrice > 0 {
+		p := t.MinHourlyPrice
+		resp.MinHourlyPrice = &p
+	}
+	return resp
 }
 
 type TenantHandler struct {
@@ -58,7 +70,7 @@ func (h *TenantHandler) List(w http.ResponseWriter, r *http.Request) {
 // GET /api/v1/tenants/{tenantID}
 func (h *TenantHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "tenantID")
-	uuid, err := parseUUID(idParam)
+	uuid, err := util.ParseUUID(idParam)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid tenant ID")
 		return

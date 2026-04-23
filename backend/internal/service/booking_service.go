@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/SetPointSaaS/backend/internal/repository"
+	"github.com/SetPointSaaS/backend/internal/util"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
@@ -65,7 +66,7 @@ func (s *BookingService) LockSlot(ctx context.Context, userID, courtID, date, st
 	}
 
 	// Fetch court for dynamic pricing
-	courtUUID, err := parseUUID(courtID)
+	courtUUID, err := util.ParseUUID(courtID)
 	if err != nil {
 		return nil, fmt.Errorf("invalid court ID: %w", err)
 	}
@@ -77,7 +78,7 @@ func (s *BookingService) LockSlot(ctx context.Context, userID, courtID, date, st
 		return nil, fmt.Errorf("court not found: %w", err)
 	}
 
-	hourlyPrice := numericToFloat(court.BaseHourlyPrice)
+	hourlyPrice := util.NumericToFloat(court.BaseHourlyPrice)
 	endTime := calculateEndTime(startTime)
 	amountCents := int64(math.Round(hourlyPrice * 100))
 
@@ -109,7 +110,7 @@ func (s *BookingService) LockSlot(ctx context.Context, userID, courtID, date, st
 
 // GetAvailability merges Postgres bookings and Redis locks into a full-day slot grid.
 func (s *BookingService) GetAvailability(ctx context.Context, courtID, date string) ([]TimeSlotResult, error) {
-	courtUUID, err := parseUUID(courtID)
+	courtUUID, err := util.ParseUUID(courtID)
 	if err != nil {
 		return nil, fmt.Errorf("invalid court ID: %w", err)
 	}
@@ -118,7 +119,7 @@ func (s *BookingService) GetAvailability(ctx context.Context, courtID, date stri
 	if err != nil {
 		return nil, fmt.Errorf("court not found: %w", err)
 	}
-	hourlyPrice := numericToFloat(court.BaseHourlyPrice)
+	hourlyPrice := util.NumericToFloat(court.BaseHourlyPrice)
 
 	dateParsed, err := time.Parse("2006-01-02", date)
 	if err != nil {
@@ -185,11 +186,11 @@ func (s *BookingService) GetAvailability(ctx context.Context, courtID, date stri
 // ConfirmBookingFromWebhook is called by the Stripe webhook after payment succeeds.
 // It skips Redis lock ownership checks since Stripe has already verified payment.
 func (s *BookingService) ConfirmBookingFromWebhook(ctx context.Context, userID, courtID, date, startTime, endTime string) (string, error) {
-	courtUUID, err := parseUUID(courtID)
+	courtUUID, err := util.ParseUUID(courtID)
 	if err != nil {
 		return "", fmt.Errorf("invalid court ID: %w", err)
 	}
-	userUUID, err := parseUUID(userID)
+	userUUID, err := util.ParseUUID(userID)
 	if err != nil {
 		return "", fmt.Errorf("invalid user ID: %w", err)
 	}
@@ -198,7 +199,7 @@ func (s *BookingService) ConfirmBookingFromWebhook(ctx context.Context, userID, 
 	if err != nil {
 		return "", fmt.Errorf("court not found: %w", err)
 	}
-	hourlyPrice := numericToFloat(court.BaseHourlyPrice)
+	hourlyPrice := util.NumericToFloat(court.BaseHourlyPrice)
 
 	dateParsed, err := time.Parse("2006-01-02", date)
 	if err != nil {
@@ -251,7 +252,7 @@ func (s *BookingService) ConfirmBookingFromWebhook(ctx context.Context, userID, 
 	key := lockKey(courtID, date, startTime)
 	s.rdb.Del(ctx, key)
 
-	return uuidToString(booking.ID), nil
+	return util.UUIDToString(booking.ID), nil
 }
 
 func calculateEndTime(startTime string) string {
@@ -273,8 +274,3 @@ func parseTime(t string) (int, int) {
 	return h, m
 }
 
-func parseUUID(s string) (pgtype.UUID, error) {
-	var u pgtype.UUID
-	err := u.Scan(s)
-	return u, err
-}

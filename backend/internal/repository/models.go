@@ -184,6 +184,8 @@ type Tenant struct {
 	ImageUrl  string             `json:"image_url"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	Latitude  pgtype.Float8      `json:"latitude"`
+	Longitude pgtype.Float8      `json:"longitude"`
 }
 
 type User struct {

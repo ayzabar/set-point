@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/SetPointSaaS/backend/internal/repository"
+	"github.com/SetPointSaaS/backend/internal/util"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/crypto/bcrypt"
@@ -63,7 +64,7 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (string
 func (s *AuthService) generateToken(user repository.User) (string, error) {
 	claims := Claims{
 		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   uuidToString(user.ID),
+			Subject:   util.UUIDToString(user.ID),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
@@ -71,7 +72,7 @@ func (s *AuthService) generateToken(user repository.User) (string, error) {
 	}
 
 	if user.Role == repository.UserRoleTENANT && user.TenantID.Valid {
-		claims.TenantID = uuidToString(user.TenantID)
+		claims.TenantID = util.UUIDToString(user.TenantID)
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -107,7 +108,7 @@ type ProfileResult struct {
 }
 
 func (s *AuthService) GetProfile(ctx context.Context, userIDStr string) (*ProfileResult, error) {
-	uid, err := parseUUID(userIDStr)
+	uid, err := util.ParseUUID(userIDStr)
 	if err != nil {
 		return nil, fmt.Errorf("invalid user ID: %w", err)
 	}
@@ -118,18 +119,18 @@ func (s *AuthService) GetProfile(ctx context.Context, userIDStr string) (*Profil
 	}
 
 	return &ProfileResult{
-		ID:        uuidToString(user.ID),
+		ID:        util.UUIDToString(user.ID),
 		Name:      user.Name,
 		Email:     user.Email,
 		Phone:     user.Phone,
 		Role:      string(user.Role),
-		TenantID:  uuidToString(user.TenantID),
+		TenantID:  util.UUIDToString(user.TenantID),
 		AvatarURL: user.AvatarUrl,
 	}, nil
 }
 
 func (s *AuthService) UpdateProfile(ctx context.Context, userIDStr, name, email, phone, password string) (*ProfileResult, error) {
-	uid, err := parseUUID(userIDStr)
+	uid, err := util.ParseUUID(userIDStr)
 	if err != nil {
 		return nil, fmt.Errorf("invalid user ID: %w", err)
 	}
@@ -159,18 +160,18 @@ func (s *AuthService) UpdateProfile(ctx context.Context, userIDStr, name, email,
 	}
 
 	return &ProfileResult{
-		ID:        uuidToString(user.ID),
+		ID:        util.UUIDToString(user.ID),
 		Name:      user.Name,
 		Email:     user.Email,
 		Phone:     user.Phone,
 		Role:      string(user.Role),
-		TenantID:  uuidToString(user.TenantID),
+		TenantID:  util.UUIDToString(user.TenantID),
 		AvatarURL: user.AvatarUrl,
 	}, nil
 }
 
 func (s *AuthService) UpdateAvatar(ctx context.Context, userIDStr, avatarURL string) error {
-	uid, err := parseUUID(userIDStr)
+	uid, err := util.ParseUUID(userIDStr)
 	if err != nil {
 		return fmt.Errorf("invalid user ID: %w", err)
 	}
@@ -181,11 +182,3 @@ func (s *AuthService) UpdateAvatar(ctx context.Context, userIDStr, avatarURL str
 	})
 }
 
-func uuidToString(u pgtype.UUID) string {
-	if !u.Valid {
-		return ""
-	}
-	b := u.Bytes
-	return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x",
-		b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
-}

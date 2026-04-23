@@ -2,13 +2,17 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"math/big"
 	"math"
+	"math/big"
 
 	"github.com/SetPointSaaS/backend/internal/repository"
+	"github.com/SetPointSaaS/backend/internal/util"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+var ErrCourtNotFound = errors.New("court not found")
 
 type CourtService struct {
 	queries *repository.Queries
@@ -23,7 +27,7 @@ func (s *CourtService) ListByTenant(ctx context.Context, tenantID pgtype.UUID) (
 }
 
 func (s *CourtService) ListByTenantID(ctx context.Context, tenantIDStr string) ([]repository.Court, error) {
-	tid, err := parseUUID(tenantIDStr)
+	tid, err := util.ParseUUID(tenantIDStr)
 	if err != nil {
 		return nil, fmt.Errorf("invalid tenant ID: %w", err)
 	}
@@ -31,7 +35,7 @@ func (s *CourtService) ListByTenantID(ctx context.Context, tenantIDStr string) (
 }
 
 func (s *CourtService) Create(ctx context.Context, tenantIDStr, name string, surfaceType repository.SurfaceType, isIndoor bool, price float64) (repository.Court, error) {
-	tid, err := parseUUID(tenantIDStr)
+	tid, err := util.ParseUUID(tenantIDStr)
 	if err != nil {
 		return repository.Court{}, fmt.Errorf("invalid tenant ID: %w", err)
 	}
@@ -52,11 +56,11 @@ func (s *CourtService) Create(ctx context.Context, tenantIDStr, name string, sur
 }
 
 func (s *CourtService) Update(ctx context.Context, tenantIDStr, courtIDStr, name string, surfaceType repository.SurfaceType, isIndoor bool, price float64) (repository.Court, error) {
-	tid, err := parseUUID(tenantIDStr)
+	tid, err := util.ParseUUID(tenantIDStr)
 	if err != nil {
 		return repository.Court{}, fmt.Errorf("invalid tenant ID: %w", err)
 	}
-	cid, err := parseUUID(courtIDStr)
+	cid, err := util.ParseUUID(courtIDStr)
 	if err != nil {
 		return repository.Court{}, fmt.Errorf("invalid court ID: %w", err)
 	}
@@ -75,4 +79,27 @@ func (s *CourtService) Update(ctx context.Context, tenantIDStr, courtIDStr, name
 			Valid: true,
 		},
 	})
+}
+
+func (s *CourtService) Delete(ctx context.Context, tenantIDStr, courtIDStr string) error {
+	tid, err := util.ParseUUID(tenantIDStr)
+	if err != nil {
+		return fmt.Errorf("invalid tenant ID: %w", err)
+	}
+	cid, err := util.ParseUUID(courtIDStr)
+	if err != nil {
+		return fmt.Errorf("invalid court ID: %w", err)
+	}
+
+	n, err := s.queries.DeleteCourt(ctx, repository.DeleteCourtParams{
+		ID:       cid,
+		TenantID: tid,
+	})
+	if err != nil {
+		return fmt.Errorf("delete court: %w", err)
+	}
+	if n == 0 {
+		return ErrCourtNotFound
+	}
+	return nil
 }

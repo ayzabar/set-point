@@ -7,6 +7,7 @@ import (
 
 	"github.com/SetPointSaaS/backend/internal/middleware"
 	"github.com/SetPointSaaS/backend/internal/service"
+	"github.com/SetPointSaaS/backend/internal/util"
 )
 
 type UploadHandler struct {
@@ -62,7 +63,7 @@ func (h *UploadHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Persist the URL to the tenant's image_url
-	tenantUUID, err := parseUUID(claims.TenantID)
+	tenantUUID, err := util.ParseUUID(claims.TenantID)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid tenant ID")
 		return
