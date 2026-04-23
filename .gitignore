@@ -1,28 +1,93 @@
-# Logs
-logs
-*.log
+# ═══════════════════════════════════════════════
+#  SetPoint — .gitignore
+# ═══════════════════════════════════════════════
+
+# ── Frontend / Node.js ────────────────────────
+node_modules/
+dist/
+dist-ssr/
+.eslintcache
+*.tsbuildinfo
+
+# Package manager debug logs & caches
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+.npm_cache/
+.yarn/
+.pnpm-store/
 
-node_modules
-dist
-dist-ssr
+# Vite
 *.local
+vite.config.ts.timestamp-*
 
-# Environment files
+# ── Backend / Go ──────────────────────────────
+backend/bin/
+backend/api
+backend/seed
+backend/stress
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go test & coverage
+*.test
+*.out
+coverage.html
+coverage.txt
+*.coverprofile
+
+# Go module cache (should never be committed)
+vendor/
+
+# ── Secrets & Environment ────────────────────
 .env
+.env.*
+!.env.example
 backend/.env
+backend/.env.*
+!backend/.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# ── OS Generated ─────────────────────────────
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ── IDE & Editors ─────────────────────────────
+.vscode/
+!.vscode/extensions.json
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ── Logs ──────────────────────────────────────
+logs/
+*.log
+
+# ── Misc ──────────────────────────────────────
+*.local
+.claude/
