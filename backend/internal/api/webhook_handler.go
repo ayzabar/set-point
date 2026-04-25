@@ -60,14 +60,18 @@ func (h *WebhookHandler) HandleStripe(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		bookingID, err := h.bookingSvc.ConfirmBookingFromWebhook(r.Context(), userID, courtID, date, startTime, endTime)
+		bookingID, err := h.bookingSvc.ConfirmBookingFromWebhook(r.Context(), event.ID, userID, courtID, date, startTime, endTime)
 		if err != nil {
 			log.Printf("Failed to confirm booking from webhook: %v", err)
 			writeError(w, http.StatusInternalServerError, "booking confirmation failed")
 			return
 		}
 
-		log.Printf("Booking confirmed via webhook: %s (payment_intent: %s)", bookingID, pi.ID)
+		if bookingID == "" {
+			log.Printf("Webhook event %s already processed (idempotent skip) — payment_intent: %s", event.ID, pi.ID)
+		} else {
+			log.Printf("Booking confirmed via webhook: %s (payment_intent: %s)", bookingID, pi.ID)
+		}
 
 	default:
 		log.Printf("Unhandled Stripe event type: %s", event.Type)

@@ -39,31 +39,61 @@ func NewDashboardService(q *repository.Queries) *DashboardService {
 	return &DashboardService{queries: q}
 }
 
-func (s *DashboardService) GetStats(ctx context.Context, tenantID string) (*StatsResult, error) {
+// GetStats returns revenue and booking counts for an optional [from, to)
+// window. Empty `from` and `to` default to the current calendar month so
+// existing callers keep working unchanged.
+func (s *DashboardService) GetStats(ctx context.Context, tenantID, from, to string) (*StatsResult, error) {
 	tid, err := util.ParseUUID(tenantID)
 	if err != nil {
 		return nil, fmt.Errorf("invalid tenant ID: %w", err)
 	}
 
-	now := time.Now().UTC()
-	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
-	monthEnd := monthStart.AddDate(0, 1, 0)
+	start, end, err := resolveStatsRange(from, to, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
 
 	row, err := s.queries.GetMonthlyRevenue(ctx, repository.GetMonthlyRevenueParams{
 		TenantID:    tid,
-		StartTime:   pgtype.Timestamptz{Time: monthStart, Valid: true},
-		StartTime_2: pgtype.Timestamptz{Time: monthEnd, Valid: true},
+		StartTime:   pgtype.Timestamptz{Time: start, Valid: true},
+		StartTime_2: pgtype.Timestamptz{Time: end, Valid: true},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("revenue query: %w", err)
 	}
 
-	rev := util.NumericToFloat(row.TotalRevenue)
-
 	return &StatsResult{
-		TotalRevenue:  rev,
+		TotalRevenue:  util.NumericToFloat(row.TotalRevenue),
 		TotalBookings: row.TotalBookings,
 	}, nil
+}
+
+// resolveStatsRange parses YYYY-MM-DD bounds. If either is empty, both fall
+// back to the current calendar month. The returned window is [start, end)
+// in UTC; `to` is treated as exclusive at end-of-day (i.e. +24h).
+func resolveStatsRange(from, to string, now time.Time) (time.Time, time.Time, error) {
+	if from == "" && to == "" {
+		monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+		return monthStart, monthStart.AddDate(0, 1, 0), nil
+	}
+	if from == "" || to == "" {
+		return time.Time{}, time.Time{}, fmt.Errorf("both 'from' and 'to' must be supplied (YYYY-MM-DD)")
+	}
+
+	start, err := time.Parse("2006-01-02", from)
+	if err != nil {
+		return time.Time{}, time.Time{}, fmt.Errorf("invalid 'from' date: %w", err)
+	}
+	end, err := time.Parse("2006-01-02", to)
+	if err != nil {
+		return time.Time{}, time.Time{}, fmt.Errorf("invalid 'to' date: %w", err)
+	}
+	if !end.After(start) {
+		return time.Time{}, time.Time{}, fmt.Errorf("'to' must be after 'from'")
+	}
+	// Inclusive end-of-day: bump to next midnight.
+	end = end.AddDate(0, 0, 1)
+	return start, end, nil
 }
 
 func (s *DashboardService) GetBookings(ctx context.Context, tenantID, status string) ([]BookingRow, error) {

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/SetPointSaaS/backend/internal/middleware"
 	"github.com/SetPointSaaS/backend/internal/service"
@@ -43,10 +44,22 @@ func (h *BookingHandler) Lock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := service.ValidateBookingTime(req.Date, req.StartTime, time.Now()); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
 	result, err := h.svc.LockSlot(r.Context(), claims.Subject, req.CourtID, req.Date, req.StartTime)
 	if err != nil {
-		if errors.Is(err, service.ErrSlotAlreadyLocked) {
+		switch {
+		case errors.Is(err, service.ErrSlotAlreadyLocked):
 			writeError(w, http.StatusConflict, "slot is already locked by another user")
+			return
+		case errors.Is(err, service.ErrInvalidTimeFormat),
+			errors.Is(err, service.ErrInvalidDate),
+			errors.Is(err, service.ErrDateNotFuture),
+			errors.Is(err, service.ErrOutsideHours):
+			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 		writeError(w, http.StatusInternalServerError, "failed to lock slot")

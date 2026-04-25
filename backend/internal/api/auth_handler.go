@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/SetPointSaaS/backend/internal/middleware"
@@ -13,6 +14,19 @@ import (
 	"github.com/SetPointSaaS/backend/internal/util"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const minPasswordLength = 6
+
+// Permissive but practical email validator. Mirrors the HTML5 input[type=email]
+// pattern; we deliberately do not chase RFC 5322 edge cases here.
+var emailPattern = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
+
+func isValidEmail(s string) bool {
+	if len(s) > 254 {
+		return false
+	}
+	return emailPattern.MatchString(s)
+}
 
 type AuthHandler struct {
 	svc       *service.AuthService
@@ -37,7 +51,6 @@ type registerRequest struct {
 	Email    string `json:"email"`
 	Phone    string `json:"phone"`
 	Password string `json:"password"`
-	Role     string `json:"role"`
 }
 
 // POST /api/v1/auth/login
@@ -48,8 +61,14 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	req.Email = strings.TrimSpace(req.Email)
 	if req.Email == "" || req.Password == "" {
 		writeError(w, http.StatusBadRequest, "email and password are required")
+		return
+	}
+
+	if !isValidEmail(req.Email) {
+		writeError(w, http.StatusBadRequest, "invalid email format")
 		return
 	}
 
@@ -83,10 +102,19 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := repository.UserRole(req.Role)
-	if role == "" {
-		role = repository.UserRoleUSER
+	if !isValidEmail(req.Email) {
+		writeError(w, http.StatusBadRequest, "invalid email format")
+		return
 	}
+
+	if len(req.Password) < minPasswordLength {
+		writeError(w, http.StatusBadRequest, "password must be at least 6 characters")
+		return
+	}
+
+	// Public registration is always USER. TENANT/ADMIN roles must be granted
+	// through a separate, authenticated provisioning flow.
+	role := repository.UserRoleUSER
 
 	user, err := h.svc.Register(r.Context(), req.Name, req.Email, req.Password, req.Phone, role, pgtype.UUID{})
 	if err != nil {
@@ -145,6 +173,16 @@ func (h *AuthHandler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 
 	if req.Name == "" || req.Email == "" || req.Phone == "" {
 		writeError(w, http.StatusBadRequest, "name, email, and phone are required")
+		return
+	}
+
+	if !isValidEmail(req.Email) {
+		writeError(w, http.StatusBadRequest, "invalid email format")
+		return
+	}
+
+	if req.Password != "" && len(req.Password) < minPasswordLength {
+		writeError(w, http.StatusBadRequest, "password must be at least 6 characters")
 		return
 	}
 

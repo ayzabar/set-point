@@ -90,6 +90,10 @@ func main() {
 	dashboardHandler := api.NewDashboardHandler(dashboardSvc)
 	reviewHandler := api.NewReviewHandler(reviewSvc)
 
+	// Per-IP rate limiter for auth endpoints. 0.2 tokens/sec = 12/min sustained,
+	// burst 5 — enough for legitimate retries, hostile to brute-force.
+	authLimiter := appMiddleware.NewIPRateLimiter(0.2, 5)
+
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", healthHandler.Check)
 
@@ -100,9 +104,12 @@ func main() {
 		r.Get("/tenants/{tenantID}/reviews", reviewHandler.ListByTenant)
 		r.Get("/courts/{courtID}/availability", bookingHandler.Availability)
 
-		// Auth
-		r.Post("/auth/register", authHandler.Register)
-		r.Post("/auth/login", authHandler.Login)
+		// Auth (rate-limited)
+		r.Group(func(r chi.Router) {
+			r.Use(authLimiter.Middleware)
+			r.Post("/auth/register", authHandler.Register)
+			r.Post("/auth/login", authHandler.Login)
+		})
 
 		// Protected
 		r.Group(func(r chi.Router) {
@@ -133,12 +140,18 @@ func main() {
 		})
 	})
 
+	// Per-request timeout. Wraps the whole router so any handler that hangs
+	// past requestTimeout is cut off with a 503 — protects the server from
+	// runaway DB or Redis calls.
+	const requestTimeout = 30 * time.Second
+	timedHandler := http.TimeoutHandler(r, requestTimeout, `{"error":"request timeout"}`)
+
 	// Graceful shutdown
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
-		Handler:      r,
+		Handler:      timedHandler,
 		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 10 * time.Second,
+		WriteTimeout: requestTimeout + 5*time.Second, // must exceed TimeoutHandler
 		IdleTimeout:  30 * time.Second,
 	}
 

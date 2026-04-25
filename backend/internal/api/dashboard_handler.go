@@ -18,7 +18,8 @@ func NewDashboardHandler(svc *service.DashboardService) *DashboardHandler {
 	return &DashboardHandler{svc: svc}
 }
 
-// GET /api/v1/tenant/stats
+// GET /api/v1/tenant/stats?from=YYYY-MM-DD&to=YYYY-MM-DD
+// Both `from` and `to` are optional. If omitted, defaults to current month.
 func (h *DashboardHandler) Stats(w http.ResponseWriter, r *http.Request) {
 	claims := middleware.GetClaims(r.Context())
 	if claims == nil || claims.TenantID == "" {
@@ -26,8 +27,16 @@ func (h *DashboardHandler) Stats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	stats, err := h.svc.GetStats(r.Context(), claims.TenantID)
+	from := r.URL.Query().Get("from")
+	to := r.URL.Query().Get("to")
+
+	stats, err := h.svc.GetStats(r.Context(), claims.TenantID, from, to)
 	if err != nil {
+		// Date-range parse errors are user input → 400.
+		if from != "" || to != "" {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
 		writeError(w, http.StatusInternalServerError, "failed to fetch stats")
 		return
 	}

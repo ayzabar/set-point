@@ -11,21 +11,21 @@
 
 | # | Issue | Location | Impact |
 |---|---|---|---|
-| B-01 | **Redis `KEYS` command used in production path** | `booking_service.go:150` | `KEYS booking:lock:*` scans the entire keyspace — O(N) and blocks the Redis event loop. At scale (10k+ active locks), this will cause latency spikes on every availability check. **Must replace with `SCAN` cursor or a Redis Set.** |
-| B-02 | **No idempotency guard on webhook** | `webhook_handler.go` | If Stripe retries a `payment_intent.succeeded` webhook (which it does), `ConfirmBookingFromWebhook` will attempt to insert a duplicate booking. The unique index on `(court_id, start_time)` will catch it, but the 500 error response may cause Stripe to keep retrying. **Need idempotency key tracking.** |
-| B-03 | **`splitLockKey` parser is fragile** | `booking_service.go:263-269` | Assumes lock keys have exactly 6 colon-separated segments. If court UUIDs contain unexpected characters or the key format changes, this silently returns empty strings, causing availability to show locked slots as available. |
+| B-01 | **✅ [RESOLVED] Redis `KEYS` command used in production path** | `booking_service.go:150` | `KEYS booking:lock:*` scans the entire keyspace — O(N) and blocks the Redis event loop. At scale (10k+ active locks), this will cause latency spikes on every availability check. **Must replace with `SCAN` cursor or a Redis Set.** |
+| B-02 | **✅ [RESOLVED] No idempotency guard on webhook** | `webhook_handler.go` | If Stripe retries a `payment_intent.succeeded` webhook (which it does), `ConfirmBookingFromWebhook` will attempt to insert a duplicate booking. The unique index on `(court_id, start_time)` will catch it, but the 500 error response may cause Stripe to keep retrying. **Need idempotency key tracking.** |
+| B-03 | **✅ [RESOLVED] `splitLockKey` parser is fragile** | `booking_service.go:263-269` | Assumes lock keys have exactly 6 colon-separated segments. If court UUIDs contain unexpected characters or the key format changes, this silently returns empty strings, causing availability to show locked slots as available. |
 
 ### 🟠 High
 
 | # | Issue | Location | Impact |
 |---|---|---|---|
-| B-04 | **No input validation on booking times** | `booking_handler.go`, `booking_service.go` | No validation that `start_time` is a valid `HH:MM` format, that `date` is in the future, or that the requested hour falls within operating hours (08:00–22:00). Malformed input could create ghost locks or panic on `Sscanf`. |
-| B-05 | **JWT secret has a hardcoded fallback** | `config.go:41` | Default value `"setpoint-dev-secret-change-in-prod"` means if `JWT_SECRET` env var is missing in production, the API starts with an insecure secret. **Must fail-fast if not set in production.** |
-| B-06 | **No rate limiting** | `main.go` | No rate limiting on `/auth/login` or `/auth/register`. Vulnerable to brute-force and credential stuffing attacks. |
-| B-07 | **Register endpoint is fully public** | `auth_handler.go:70` | Anyone can register as `TENANT` or `ADMIN` by sending `{"role": "ADMIN"}`. There is no invitation flow or admin-only tenant registration. |
-| B-08 | **No email validation beyond emptiness check** | `auth_handler.go:81` | Only checks `email != ""` — does not validate email format. Invalid emails will be stored. |
-| B-09 | **Password has no minimum length enforcement** | `auth_handler.go` | Backend accepts any non-empty password. Frontend enforces 6 chars minimum, but backend does not. |
-| B-10 | **Dashboard stats scoped to current month only** | `dashboard_service.go:48-50` | `GetStats` hardcodes the query to the current calendar month. No date range parameter. Dashboard cannot show historical data. |
+| B-04 | **✅ [RESOLVED] No input validation on booking times** | `booking_handler.go`, `booking_service.go` | No validation that `start_time` is a valid `HH:MM` format, that `date` is in the future, or that the requested hour falls within operating hours (08:00–22:00). Malformed input could create ghost locks or panic on `Sscanf`. |
+| B-05 | **✅ [RESOLVED] JWT secret has a hardcoded fallback** | `config.go:41` | Default value `"setpoint-dev-secret-change-in-prod"` means if `JWT_SECRET` env var is missing in production, the API starts with an insecure secret. **Must fail-fast if not set in production.** |
+| B-06 | **✅ [RESOLVED] No rate limiting** | `main.go` | No rate limiting on `/auth/login` or `/auth/register`. Vulnerable to brute-force and credential stuffing attacks. |
+| B-07 | **✅ [RESOLVED] Register endpoint is fully public** | `auth_handler.go:70` | Anyone can register as `TENANT` or `ADMIN` by sending `{"role": "ADMIN"}`. There is no invitation flow or admin-only tenant registration. |
+| B-08 | **✅ [RESOLVED] No email validation beyond emptiness check** | `auth_handler.go:81` | Only checks `email != ""` — does not validate email format. Invalid emails will be stored. |
+| B-09 | **✅ [RESOLVED] Password has no minimum length enforcement** | `auth_handler.go` | Backend accepts any non-empty password. Frontend enforces 6 chars minimum, but backend does not. |
+| B-10 | **✅ [RESOLVED] Dashboard stats scoped to current month only** | `dashboard_service.go:48-50` | `GetStats` hardcodes the query to the current calendar month. No date range parameter. Dashboard cannot show historical data. |
 
 ### 🟡 Medium
 
@@ -38,7 +38,7 @@
 | B-15 | **Upload service uses SHA-256 for dedup only** | `upload_service.go` | If two users upload the same image, they share the same S3 key. This is fine for efficiency but means deleting one user's image could affect another's. |
 | B-16 | **`pkg/` directory is empty** | `backend/pkg/` | Reserved but unused. No shared library code exists. |
 | B-17 | **No structured logging** | All files | Uses `log.Printf` everywhere. No structured logging library (zerolog, slog). Makes log aggregation and searching difficult. |
-| B-18 | **No request timeout middleware** | `main.go` | Server has `ReadTimeout: 10s` and `WriteTimeout: 10s`, but no per-handler context deadline. Long DB queries or Redis calls can hang. |
+| B-18 | **✅ [RESOLVED] No request timeout middleware** | `main.go` | Server has `ReadTimeout: 10s` and `WriteTimeout: 10s`, but no per-handler context deadline. Long DB queries or Redis calls can hang. |
 
 ### 🟢 Low
 

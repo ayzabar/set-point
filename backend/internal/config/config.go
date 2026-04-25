@@ -9,6 +9,7 @@ import (
 )
 
 type Config struct {
+	AppEnv              string
 	Port                string
 	DatabaseURL         string
 	RedisAddr           string
@@ -23,6 +24,10 @@ type Config struct {
 	AWSS3Endpoint       string // Optional: for S3-compatible services (R2, MinIO)
 }
 
+func (c Config) IsProduction() bool {
+	return strings.EqualFold(c.AppEnv, "production") || strings.EqualFold(c.AppEnv, "prod")
+}
+
 func Load() Config {
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found, reading from environment")
@@ -34,11 +39,15 @@ func Load() Config {
 		parsed[i] = strings.TrimSpace(parsed[i])
 	}
 
-	return Config{
+	appEnv := getEnv("APP_ENV", "development")
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	cfg := Config{
+		AppEnv:              appEnv,
 		Port:                getEnv("PORT", "8080"),
 		DatabaseURL:         getEnv("DATABASE_URL", "postgres://setpoint:setpoint@localhost:5432/setpoint?sslmode=disable"),
 		RedisAddr:           getEnv("REDIS_ADDR", "localhost:6379"),
-		JWTSecret:           getEnv("JWT_SECRET", "setpoint-dev-secret-change-in-prod"),
+		JWTSecret:           jwtSecret,
 		CORSAllowedOrigins:  parsed,
 		StripeSecretKey:     getEnv("STRIPE_SECRET_KEY", ""),
 		StripeWebhookSecret: getEnv("STRIPE_WEBHOOK_SECRET", ""),
@@ -48,6 +57,16 @@ func Load() Config {
 		AWSS3Bucket:         getEnv("AWS_S3_BUCKET", ""),
 		AWSS3Endpoint:       getEnv("AWS_S3_ENDPOINT", ""),
 	}
+
+	if cfg.JWTSecret == "" {
+		if cfg.IsProduction() {
+			log.Fatal("FATAL: JWT_SECRET is required in production (APP_ENV=production)")
+		}
+		log.Println("WARNING: JWT_SECRET not set; using insecure development fallback. Do NOT run this in production.")
+		cfg.JWTSecret = "setpoint-dev-secret-change-in-prod"
+	}
+
+	return cfg
 }
 
 func getEnv(key, fallback string) string {
