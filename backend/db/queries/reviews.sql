@@ -23,3 +23,16 @@ SELECT EXISTS(
 
 -- name: GetBookingByID :one
 SELECT * FROM bookings WHERE id = $1;
+
+-- name: GetReviewByID :one
+SELECT * FROM reviews WHERE id = $1;
+
+-- name: UpdateReview :one
+UPDATE reviews
+SET rating  = $2,
+    comment = $3
+WHERE id = $1
+RETURNING *;
+
+-- name: DeleteReview :exec
+DELETE FROM reviews WHERE id = $1;

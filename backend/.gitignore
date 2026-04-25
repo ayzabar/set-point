@@ -1,0 +1,37 @@
+# ═══════════════════════════════════════════════
+#  SetPoint Backend — .gitignore
+# ═══════════════════════════════════════════════
+
+# Compiled binaries (relative to this directory)
+api
+seed
+stress
+bin/
+dist/
+
+# Go cross-compile artefacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test & coverage output
+*.test
+*.out
+coverage.html
+coverage.txt
+*.coverprofile
+
+# Vendored deps (we use modules)
+vendor/
+
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+*.swp
+*.swo

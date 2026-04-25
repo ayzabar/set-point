@@ -17,11 +17,13 @@ type Querier interface {
 	CreateReview(ctx context.Context, arg CreateReviewParams) (Review, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteCourt(ctx context.Context, arg DeleteCourtParams) (int64, error)
+	DeleteReview(ctx context.Context, id pgtype.UUID) error
 	GetBookingByID(ctx context.Context, id pgtype.UUID) (Booking, error)
 	GetBookingsForCourt(ctx context.Context, arg GetBookingsForCourtParams) ([]Booking, error)
 	GetConfirmedBookingsForCourtDate(ctx context.Context, arg GetConfirmedBookingsForCourtDateParams) ([]Booking, error)
 	GetCourtByID(ctx context.Context, id pgtype.UUID) (Court, error)
 	GetMonthlyRevenue(ctx context.Context, arg GetMonthlyRevenueParams) (GetMonthlyRevenueRow, error)
+	GetReviewByID(ctx context.Context, id pgtype.UUID) (Review, error)
 	GetTenantBookings(ctx context.Context, tenantID pgtype.UUID) ([]GetTenantBookingsRow, error)
 	GetTenantBookingsByStatus(ctx context.Context, arg GetTenantBookingsByStatusParams) ([]GetTenantBookingsByStatusRow, error)
 	GetTenantByID(ctx context.Context, id pgtype.UUID) (GetTenantByIDRow, error)
@@ -35,6 +37,7 @@ type Querier interface {
 	ListTenants(ctx context.Context) ([]ListTenantsRow, error)
 	RecalcTenantRating(ctx context.Context, tenantID pgtype.UUID) error
 	UpdateCourt(ctx context.Context, arg UpdateCourtParams) (Court, error)
+	UpdateReview(ctx context.Context, arg UpdateReviewParams) (Review, error)
 	UpdateTenantImageURL(ctx context.Context, arg UpdateTenantImageURLParams) error
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 	UpdateUserAvatar(ctx context.Context, arg UpdateUserAvatarParams) error

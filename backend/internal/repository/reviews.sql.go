@@ -46,6 +46,15 @@ func (q *Queries) CreateReview(ctx context.Context, arg CreateReviewParams) (Rev
 	return i, err
 }
 
+const deleteReview = `-- name: DeleteReview :exec
+DELETE FROM reviews WHERE id = $1
+`
+
+func (q *Queries) DeleteReview(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteReview, id)
+	return err
+}
+
 const getBookingByID = `-- name: GetBookingByID :one
 SELECT id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at FROM bookings WHERE id = $1
 `
@@ -63,6 +72,25 @@ func (q *Queries) GetBookingByID(ctx context.Context, id pgtype.UUID) (Booking, 
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getReviewByID = `-- name: GetReviewByID :one
+SELECT id, booking_id, user_id, tenant_id, rating, comment, created_at FROM reviews WHERE id = $1
+`
+
+func (q *Queries) GetReviewByID(ctx context.Context, id pgtype.UUID) (Review, error) {
+	row := q.db.QueryRow(ctx, getReviewByID, id)
+	var i Review
+	err := row.Scan(
+		&i.ID,
+		&i.BookingID,
+		&i.UserID,
+		&i.TenantID,
+		&i.Rating,
+		&i.Comment,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -128,4 +156,33 @@ func (q *Queries) ListReviewsByTenant(ctx context.Context, tenantID pgtype.UUID)
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateReview = `-- name: UpdateReview :one
+UPDATE reviews
+SET rating  = $2,
+    comment = $3
+WHERE id = $1
+RETURNING id, booking_id, user_id, tenant_id, rating, comment, created_at
+`
+
+type UpdateReviewParams struct {
+	ID      pgtype.UUID `json:"id"`
+	Rating  int32       `json:"rating"`
+	Comment string      `json:"comment"`
+}
+
+func (q *Queries) UpdateReview(ctx context.Context, arg UpdateReviewParams) (Review, error) {
+	row := q.db.QueryRow(ctx, updateReview, arg.ID, arg.Rating, arg.Comment)
+	var i Review
+	err := row.Scan(
+		&i.ID,
+		&i.BookingID,
+		&i.UserID,
+		&i.TenantID,
+		&i.Rating,
+		&i.Comment,
+		&i.CreatedAt,
+	)
+	return i, err
 }

@@ -18,6 +18,7 @@ const (
 	BookingStatusPENDING     BookingStatus = "PENDING"
 	BookingStatusCONFIRMED   BookingStatus = "CONFIRMED"
 	BookingStatusMAINTENANCE BookingStatus = "MAINTENANCE"
+	BookingStatusCANCELLED   BookingStatus = "CANCELLED"
 )
 
 func (e *BookingStatus) Scan(src interface{}) error {
@@ -176,16 +177,18 @@ type Review struct {
 }
 
 type Tenant struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      string             `json:"name"`
-	Address   string             `json:"address"`
-	City      string             `json:"city"`
-	Rating    pgtype.Numeric     `json:"rating"`
-	ImageUrl  string             `json:"image_url"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-	Latitude  pgtype.Float8      `json:"latitude"`
-	Longitude pgtype.Float8      `json:"longitude"`
+	ID          pgtype.UUID        `json:"id"`
+	Name        string             `json:"name"`
+	Address     string             `json:"address"`
+	City        string             `json:"city"`
+	Rating      pgtype.Numeric     `json:"rating"`
+	ImageUrl    string             `json:"image_url"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	Latitude    pgtype.Float8      `json:"latitude"`
+	Longitude   pgtype.Float8      `json:"longitude"`
+	Description string             `json:"description"`
+	Phone       string             `json:"phone"`
 }
 
 type User struct {

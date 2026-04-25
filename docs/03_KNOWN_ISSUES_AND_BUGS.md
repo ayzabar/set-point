@@ -46,7 +46,7 @@
 |---|---|---|---|
 | B-19 | **Health check doesn't verify Redis** | `health.go` | Only pings PostgreSQL, not Redis. A Redis outage would go undetected by health probes. |
 | B-20 | **Currency is hardcoded to TRY** | `booking_service.go:88` | `stripe.CurrencyTRY` — no multi-currency support. |
-| B-21 | **Binary files in git** | `backend/api`, `backend/seed`, `backend/stress` | Compiled Go binaries (`api`, `seed`, `stress`) appear to be committed to git. These should be in `.gitignore`. |
+| B-21 | **✅ [RESOLVED] Binary files in git** | `backend/api`, `backend/seed`, `backend/stress` | Compiled Go binaries (`api`, `seed`, `stress`) appear to be committed to git. These should be in `.gitignore`. |
 
 ---
 
@@ -98,17 +98,17 @@
 
 | # | Issue | Location | Impact |
 |---|---|---|---|
-| D-01 | **No composite unique index on bookings** | Migration 002 | While migration 002 adds a unique index, need to verify it covers `(court_id, start_time)` — duplicate bookings at the DB level are a data integrity risk. |
-| D-02 | **No `CANCELLED` booking status** | `001_init_schema.up.sql:6` | The `booking_status` enum has `AVAILABLE, PENDING, CONFIRMED, MAINTENANCE` but no `CANCELLED`. Cannot cancel bookings. |
-| D-03 | **Reviews table has no update/delete** | `reviews.sql` | No SQL queries for editing or deleting reviews. Once posted, reviews are permanent. |
+| D-01 | **✅ [RESOLVED] No composite unique index on bookings** | Migration 002 | While migration 002 adds a unique index, need to verify it covers `(court_id, start_time)` — duplicate bookings at the DB level are a data integrity risk. |
+| D-02 | **✅ [RESOLVED] No `CANCELLED` booking status** | `001_init_schema.up.sql:6` | The `booking_status` enum has `AVAILABLE, PENDING, CONFIRMED, MAINTENANCE` but no `CANCELLED`. Cannot cancel bookings. |
+| D-03 | **✅ [RESOLVED] Reviews table has no update/delete** | `reviews.sql` | No SQL queries for editing or deleting reviews. Once posted, reviews are permanent. |
 
 ### 🟡 Medium
 
 | # | Issue | Location | Impact |
 |---|---|---|---|
-| D-04 | **No tenant `description` or `phone` columns** | `001_init_schema.up.sql` | Tenants have no way to store a description, contact phone, or opening hours. |
-| D-05 | **No `updated_at` trigger** | All tables | `updated_at` column exists but is only set via application code (`SET updated_at = now()`). Missing a database trigger means direct SQL edits won't update the timestamp. |
-| D-06 | **`reviews.comment` allows empty strings** | `004_add_reviews.up.sql:7` | `DEFAULT ''` means reviews can be submitted with no comment text. May want a minimum length. |
+| D-04 | **✅ [RESOLVED] No tenant `description` or `phone` columns** | `001_init_schema.up.sql` | Tenants have no way to store a description, contact phone, or opening hours. |
+| D-05 | **✅ [RESOLVED] No `updated_at` trigger** | All tables | `updated_at` column exists but is only set via application code (`SET updated_at = now()`). Missing a database trigger means direct SQL edits won't update the timestamp. |
+| D-06 | **✅ [RESOLVED] `reviews.comment` allows empty strings** | `004_add_reviews.up.sql:7` | `DEFAULT ''` means reviews can be submitted with no comment text. May want a minimum length. |
 
 ---
 
@@ -116,12 +116,12 @@
 
 | # | Severity | Issue | Impact |
 |---|---|---|---|
-| I-01 | 🟠 | **No Dockerfile** | Backend has no Dockerfile. Cannot containerize for deployment. |
+| I-01 | 🟠 | **✅ [RESOLVED] No Dockerfile** | Backend has no Dockerfile. Cannot containerize for deployment. |
 | I-02 | 🟠 | **No CI/CD pipeline** | No GitHub Actions, no automated testing, no deployment automation. |
 | I-03 | 🟡 | **No test files** | Zero test files in both frontend and backend. No unit tests, integration tests, or E2E tests. |
-| I-04 | 🟡 | **`.env` file in git** | Both root `.env` and `backend/.env` may contain secrets. Should be in `.gitignore`. |
-| I-05 | 🟢 | **`dist/` directory in git** | Build output `dist/` should be in `.gitignore`. |
-| I-06 | 🟢 | **`ui_raw_html/` directory** | Legacy HTML blueprints from initial design phase. Can be archived or deleted. |
+| I-04 | 🟡 | **✅ [RESOLVED] `.env` file in git** | Both root `.env` and `backend/.env` may contain secrets. Should be in `.gitignore`. |
+| I-05 | 🟢 | **✅ [RESOLVED] `dist/` directory in git** | Build output `dist/` should be in `.gitignore`. |
+| I-06 | 🟢 | **✅ [RESOLVED] `ui_raw_html/` directory** | Legacy HTML blueprints from initial design phase. Can be archived or deleted. |
 
 ---
 
