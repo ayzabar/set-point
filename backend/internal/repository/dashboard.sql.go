@@ -11,6 +11,40 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countTenantBookings = `-- name: CountTenantBookings :one
+SELECT COUNT(*)::BIGINT
+FROM bookings b
+JOIN courts c ON c.id = b.court_id
+WHERE c.tenant_id = $1
+`
+
+func (q *Queries) CountTenantBookings(ctx context.Context, tenantID pgtype.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countTenantBookings, tenantID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countTenantBookingsByStatus = `-- name: CountTenantBookingsByStatus :one
+SELECT COUNT(*)::BIGINT
+FROM bookings b
+JOIN courts c ON c.id = b.court_id
+WHERE c.tenant_id = $1
+  AND b.status = $2
+`
+
+type CountTenantBookingsByStatusParams struct {
+	TenantID pgtype.UUID   `json:"tenant_id"`
+	Status   BookingStatus `json:"status"`
+}
+
+func (q *Queries) CountTenantBookingsByStatus(ctx context.Context, arg CountTenantBookingsByStatusParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countTenantBookingsByStatus, arg.TenantID, arg.Status)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createMaintenanceBlock = `-- name: CreateMaintenanceBlock :one
 INSERT INTO bookings (court_id, user_id, start_time, end_time, price, status)
 VALUES ($1, $2, $3, $4, 0, 'MAINTENANCE')
@@ -90,8 +124,14 @@ JOIN courts c ON c.id = b.court_id
 JOIN users u ON u.id = b.user_id
 WHERE c.tenant_id = $1
 ORDER BY b.start_time DESC
-LIMIT 50
+LIMIT $2 OFFSET $3
 `
+
+type GetTenantBookingsParams struct {
+	TenantID pgtype.UUID `json:"tenant_id"`
+	Limit    int32       `json:"limit"`
+	Offset   int32       `json:"offset"`
+}
 
 type GetTenantBookingsRow struct {
 	BookingID pgtype.UUID        `json:"booking_id"`
@@ -103,8 +143,8 @@ type GetTenantBookingsRow struct {
 	UserName  string             `json:"user_name"`
 }
 
-func (q *Queries) GetTenantBookings(ctx context.Context, tenantID pgtype.UUID) ([]GetTenantBookingsRow, error) {
-	rows, err := q.db.Query(ctx, getTenantBookings, tenantID)
+func (q *Queries) GetTenantBookings(ctx context.Context, arg GetTenantBookingsParams) ([]GetTenantBookingsRow, error) {
+	rows, err := q.db.Query(ctx, getTenantBookings, arg.TenantID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -146,12 +186,14 @@ JOIN users u ON u.id = b.user_id
 WHERE c.tenant_id = $1
   AND b.status = $2
 ORDER BY b.start_time DESC
-LIMIT 50
+LIMIT $3 OFFSET $4
 `
 
 type GetTenantBookingsByStatusParams struct {
 	TenantID pgtype.UUID   `json:"tenant_id"`
 	Status   BookingStatus `json:"status"`
+	Limit    int32         `json:"limit"`
+	Offset   int32         `json:"offset"`
 }
 
 type GetTenantBookingsByStatusRow struct {
@@ -165,7 +207,12 @@ type GetTenantBookingsByStatusRow struct {
 }
 
 func (q *Queries) GetTenantBookingsByStatus(ctx context.Context, arg GetTenantBookingsByStatusParams) ([]GetTenantBookingsByStatusRow, error) {
-	rows, err := q.db.Query(ctx, getTenantBookingsByStatus, arg.TenantID, arg.Status)
+	rows, err := q.db.Query(ctx, getTenantBookingsByStatus,
+		arg.TenantID,
+		arg.Status,
+		arg.Limit,
+		arg.Offset,
+	)
 	if err != nil {
 		return nil, err
 	}

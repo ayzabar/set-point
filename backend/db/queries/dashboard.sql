@@ -23,7 +23,13 @@ JOIN courts c ON c.id = b.court_id
 JOIN users u ON u.id = b.user_id
 WHERE c.tenant_id = $1
 ORDER BY b.start_time DESC
-LIMIT 50;
+LIMIT $2 OFFSET $3;
+
+-- name: CountTenantBookings :one
+SELECT COUNT(*)::BIGINT
+FROM bookings b
+JOIN courts c ON c.id = b.court_id
+WHERE c.tenant_id = $1;
 
 -- name: GetTenantBookingsByStatus :many
 SELECT
@@ -40,7 +46,14 @@ JOIN users u ON u.id = b.user_id
 WHERE c.tenant_id = $1
   AND b.status = $2
 ORDER BY b.start_time DESC
-LIMIT 50;
+LIMIT $3 OFFSET $4;
+
+-- name: CountTenantBookingsByStatus :one
+SELECT COUNT(*)::BIGINT
+FROM bookings b
+JOIN courts c ON c.id = b.court_id
+WHERE c.tenant_id = $1
+  AND b.status = $2;
 
 -- name: VerifyCourtOwnership :one
 SELECT id FROM courts

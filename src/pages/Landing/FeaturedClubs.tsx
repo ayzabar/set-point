@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ClubCard } from '../../components/ClubCard';
 import { useFeaturedClubs } from '../../api/hooks';

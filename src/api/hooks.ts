@@ -2,6 +2,40 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import client from './client';
 import type { Tenant, Court, Review, UserBooking } from '../types';
 
+// ── Pagination envelope ─────────────────────────────────────
+
+/**
+ * Backend pagination envelope returned by `GET /tenants` and
+ * `GET /tenant/bookings` (added in backend Phase 3). The API may also still
+ * return a bare array for non-paginated endpoints, so callers should
+ * normalise via `unwrapPage` below.
+ */
+export interface PageMeta {
+  page: number;
+  limit: number;
+  total: number;
+  hasNext: boolean;
+}
+
+export interface Paginated<T> {
+  items: T[];
+  meta: PageMeta;
+}
+
+/**
+ * Tolerantly read a list response. Returns the array of items whether the
+ * server replied with the new `{items, meta}` envelope or the legacy bare
+ * array — keeps us from breaking if either side rolls back independently.
+ */
+function unwrapPage<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[];
+  if (data && typeof data === 'object' && 'items' in data) {
+    const items = (data as { items?: unknown }).items;
+    if (Array.isArray(items)) return items as T[];
+  }
+  return [];
+}
+
 // ── Search & Tenant Hooks ───────────────────────────────────
 
 export function useSearchTenants(city?: string) {
@@ -10,7 +44,7 @@ export function useSearchTenants(city?: string) {
     queryFn: async () => {
       const params = city ? { city } : {};
       const { data } = await client.get('/tenants', { params });
-      return data;
+      return unwrapPage<Tenant>(data);
     },
   });
 }
@@ -20,7 +54,7 @@ export function useFeaturedClubs(limit = 6) {
     queryKey: ['featured-clubs'],
     queryFn: async () => {
       const { data } = await client.get('/tenants');
-      return (data as Tenant[])
+      return unwrapPage<Tenant>(data)
         .sort((a, b) => b.rating - a.rating)
         .slice(0, limit);
     },
@@ -134,7 +168,7 @@ export function useTenantBookings(status?: string) {
     queryFn: async () => {
       const params = status ? { status } : {};
       const { data } = await client.get('/tenant/bookings', { params });
-      return data;
+      return unwrapPage<TenantBooking>(data);
     },
   });
 }

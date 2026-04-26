@@ -2,9 +2,10 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -25,23 +26,32 @@ import (
 func main() {
 	cfg := config.Load()
 
+	// Structured logging — JSON in prod, text everywhere else.
+	var handler slog.Handler
+	if cfg.IsProduction() {
+		handler = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})
+	} else {
+		handler = slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug})
+	}
+	logger := slog.New(handler).With("app", "setpoint-api", "env", cfg.AppEnv)
+	slog.SetDefault(logger)
+
 	// Set Stripe API key
 	if cfg.StripeSecretKey != "" {
 		stripe.Key = cfg.StripeSecretKey
-		log.Println("Stripe API key configured")
+		slog.Info("stripe API key configured")
 	} else {
-		log.Println("WARNING: STRIPE_SECRET_KEY not set")
+		slog.Warn("STRIPE_SECRET_KEY not set; payment flows will be skipped")
 	}
 
 	// Connect to Postgres
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
-		log.Printf("WARNING: could not connect to database: %v", err)
-		log.Println("Starting server without database connection...")
+		slog.Warn("could not connect to database; starting in degraded mode", "error", err)
 	} else {
 		defer pool.Close()
-		log.Println("Connected to PostgreSQL")
+		slog.Info("connected to PostgreSQL")
 	}
 
 	// Connect to Redis
@@ -49,9 +59,9 @@ func main() {
 		Addr: cfg.RedisAddr,
 	})
 	if err := rdb.Ping(ctx).Err(); err != nil {
-		log.Printf("WARNING: could not connect to Redis: %v", err)
+		slog.Warn("could not connect to Redis", "error", err)
 	} else {
-		log.Println("Connected to Redis")
+		slog.Info("connected to Redis")
 	}
 	defer rdb.Close()
 
@@ -69,14 +79,14 @@ func main() {
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
 
-	healthHandler := api.NewHealthHandler(pool)
+	healthHandler := api.NewHealthHandler(pool, rdb)
 
 	// Service & handler wiring
 	queries := repository.New(pool)
 	tenantSvc := service.NewTenantService(queries)
 	courtSvc := service.NewCourtService(queries)
 	authSvc := service.NewAuthService(queries, cfg.JWTSecret)
-	bookingSvc := service.NewBookingService(queries, pool, rdb)
+	bookingSvc := service.NewBookingService(queries, pool, rdb, cfg.StripeCurrency)
 	dashboardSvc := service.NewDashboardService(queries)
 	uploadSvc := service.NewUploadService(cfg.AWSRegion, cfg.AWSAccessKey, cfg.AWSSecretKey, cfg.AWSS3Bucket, cfg.AWSS3Endpoint)
 	reviewSvc := service.NewReviewService(queries)
@@ -118,6 +128,7 @@ func main() {
 			r.Put("/me", authHandler.UpdateMe)
 			r.Post("/me/avatar", authHandler.UploadAvatar)
 			r.Post("/bookings/lock", bookingHandler.Lock)
+			r.Post("/bookings/{bookingID}/cancel", bookingHandler.Cancel)
 			r.Get("/bookings/me", reviewHandler.UserBookings)
 			r.Post("/bookings/{bookingID}/reviews", reviewHandler.Create)
 		})
@@ -159,14 +170,14 @@ func main() {
 	defer stop()
 
 	go func() {
-		fmt.Printf("SetPoint API listening on :%s\n", cfg.Port)
+		slog.Info("server listening", "addr", srv.Addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server error: %v", err)
 		}
 	}()
 
 	<-ctx.Done()
-	log.Println("Shutting down gracefully...")
+	slog.Info("shutting down gracefully")
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

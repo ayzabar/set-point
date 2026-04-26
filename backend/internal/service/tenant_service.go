@@ -17,8 +17,23 @@ type TenantView struct {
 	ImageURL           string
 	Latitude           *float64
 	Longitude          *float64
+	OpeningHour        int
+	ClosingHour        int
 	MinHourlyPrice     float64
 	PrimarySurfaceType string
+}
+
+// PageMeta is the common envelope returned by paginated list endpoints.
+type PageMeta struct {
+	Page    int   `json:"page"`
+	Limit   int   `json:"limit"`
+	Total   int64 `json:"total"`
+	HasNext bool  `json:"hasNext"`
+}
+
+type TenantList struct {
+	Items []TenantView `json:"items"`
+	Meta  PageMeta     `json:"meta"`
 }
 
 type TenantService struct {
@@ -29,11 +44,22 @@ func NewTenantService(q *repository.Queries) *TenantService {
 	return &TenantService{queries: q}
 }
 
-func (s *TenantService) List(ctx context.Context, city string) ([]TenantView, error) {
+func (s *TenantService) List(ctx context.Context, city string, page, limit int) (TenantList, error) {
+	page, limit = normalizePage(page, limit)
+	offset := int32((page - 1) * limit)
+
 	if city != "" {
-		rows, err := s.queries.GetTenantsByCity(ctx, city)
+		rows, err := s.queries.GetTenantsByCity(ctx, repository.GetTenantsByCityParams{
+			City:   city,
+			Limit:  int32(limit),
+			Offset: offset,
+		})
 		if err != nil {
-			return nil, err
+			return TenantList{}, err
+		}
+		total, err := s.queries.CountTenantsByCity(ctx, city)
+		if err != nil {
+			return TenantList{}, err
 		}
 		out := make([]TenantView, 0, len(rows))
 		for _, r := range rows {
@@ -46,16 +72,28 @@ func (s *TenantService) List(ctx context.Context, city string) ([]TenantView, er
 				ImageURL:           r.ImageUrl,
 				Latitude:           float8Ptr(r.Latitude),
 				Longitude:          float8Ptr(r.Longitude),
+				OpeningHour:        int(r.OpeningHour),
+				ClosingHour:        int(r.ClosingHour),
 				MinHourlyPrice:     util.NumericToFloat(r.MinHourlyPrice),
 				PrimarySurfaceType: util.AsString(r.PrimarySurfaceType),
 			})
 		}
-		return out, nil
+		return TenantList{
+			Items: out,
+			Meta:  buildPageMeta(page, limit, total),
+		}, nil
 	}
 
-	rows, err := s.queries.ListTenants(ctx)
+	rows, err := s.queries.ListTenants(ctx, repository.ListTenantsParams{
+		Limit:  int32(limit),
+		Offset: offset,
+	})
 	if err != nil {
-		return nil, err
+		return TenantList{}, err
+	}
+	total, err := s.queries.CountTenants(ctx)
+	if err != nil {
+		return TenantList{}, err
 	}
 	out := make([]TenantView, 0, len(rows))
 	for _, r := range rows {
@@ -68,11 +106,16 @@ func (s *TenantService) List(ctx context.Context, city string) ([]TenantView, er
 			ImageURL:           r.ImageUrl,
 			Latitude:           float8Ptr(r.Latitude),
 			Longitude:          float8Ptr(r.Longitude),
+			OpeningHour:        int(r.OpeningHour),
+			ClosingHour:        int(r.ClosingHour),
 			MinHourlyPrice:     util.NumericToFloat(r.MinHourlyPrice),
 			PrimarySurfaceType: util.AsString(r.PrimarySurfaceType),
 		})
 	}
-	return out, nil
+	return TenantList{
+		Items: out,
+		Meta:  buildPageMeta(page, limit, total),
+	}, nil
 }
 
 func (s *TenantService) GetByID(ctx context.Context, id pgtype.UUID) (TenantView, error) {
@@ -89,6 +132,8 @@ func (s *TenantService) GetByID(ctx context.Context, id pgtype.UUID) (TenantView
 		ImageURL:           r.ImageUrl,
 		Latitude:           float8Ptr(r.Latitude),
 		Longitude:          float8Ptr(r.Longitude),
+		OpeningHour:        int(r.OpeningHour),
+		ClosingHour:        int(r.ClosingHour),
 		MinHourlyPrice:     util.NumericToFloat(r.MinHourlyPrice),
 		PrimarySurfaceType: util.AsString(r.PrimarySurfaceType),
 	}, nil
@@ -99,6 +144,34 @@ func (s *TenantService) UpdateImageURL(ctx context.Context, tenantID pgtype.UUID
 		ID:       tenantID,
 		ImageUrl: imageURL,
 	})
+}
+
+const (
+	defaultPage     = 1
+	defaultPageSize = 50
+	maxPageSize     = 200
+)
+
+func normalizePage(page, limit int) (int, int) {
+	if page < 1 {
+		page = defaultPage
+	}
+	if limit <= 0 {
+		limit = defaultPageSize
+	}
+	if limit > maxPageSize {
+		limit = maxPageSize
+	}
+	return page, limit
+}
+
+func buildPageMeta(page, limit int, total int64) PageMeta {
+	return PageMeta{
+		Page:    page,
+		Limit:   limit,
+		Total:   total,
+		HasNext: int64(page*limit) < total,
+	}
 }
 
 func float8Ptr(f pgtype.Float8) *float64 {

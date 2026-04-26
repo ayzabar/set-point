@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -18,6 +19,7 @@ import (
 var (
 	ErrInvalidFileType = errors.New("only .png, .jpg, .jpeg, .webp files are allowed")
 	ErrFileTooLarge    = errors.New("file exceeds maximum size of 10MB")
+	ErrInvalidScope    = errors.New("upload scope is required (e.g. tenants/<id> or users/<id>)")
 )
 
 var allowedExtensions = map[string]string{
@@ -53,8 +55,16 @@ func NewUploadService(region, accessKey, secretKey, bucket, endpoint string) *Up
 	return &UploadService{client: client, bucket: bucket, endpoint: endpoint, region: region}
 }
 
-// Upload reads the file, validates it, uploads to S3, and returns the public URL.
-func (s *UploadService) Upload(ctx context.Context, filename string, body io.ReadSeeker, size int64) (string, error) {
+// Upload validates the file and uploads it under a scoped key. `scope` should
+// uniquely identify the owning entity (e.g. "tenants/<uuid>" or "users/<uuid>")
+// so that two owners uploading the same content do not share an S3 key —
+// preventing one owner's delete from removing another's image.
+func (s *UploadService) Upload(ctx context.Context, scope, filename string, body io.ReadSeeker, size int64) (string, error) {
+	scope = strings.Trim(strings.TrimSpace(scope), "/")
+	if scope == "" {
+		return "", ErrInvalidScope
+	}
+
 	ext := strings.ToLower(filepath.Ext(filename))
 	contentType, ok := allowedExtensions[ext]
 	if !ok {
@@ -66,17 +76,16 @@ func (s *UploadService) Upload(ctx context.Context, filename string, body io.Rea
 		return "", ErrFileTooLarge
 	}
 
-	// Generate a unique key based on content hash
 	hash := sha256.New()
 	if _, err := io.Copy(hash, body); err != nil {
 		return "", fmt.Errorf("hashing file: %w", err)
 	}
-	// Seek back to beginning for upload
 	if _, err := body.Seek(0, io.SeekStart); err != nil {
 		return "", fmt.Errorf("seeking file: %w", err)
 	}
 
-	key := fmt.Sprintf("images/%x%s", hash.Sum(nil), ext)
+	// path.Join keeps forward slashes regardless of host OS — important for S3.
+	key := path.Join(scope, fmt.Sprintf("%x%s", hash.Sum(nil), ext))
 
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      aws.String(s.bucket),
@@ -88,7 +97,6 @@ func (s *UploadService) Upload(ctx context.Context, filename string, body io.Rea
 		return "", fmt.Errorf("s3 upload: %w", err)
 	}
 
-	// Build public URL
 	var url string
 	if s.endpoint != "" {
 		url = fmt.Sprintf("%s/%s/%s", strings.TrimRight(s.endpoint, "/"), s.bucket, key)

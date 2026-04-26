@@ -2,6 +2,7 @@ package config
 
 import (
 	"log"
+	"log/slog"
 	"os"
 	"strings"
 
@@ -17,6 +18,7 @@ type Config struct {
 	CORSAllowedOrigins  []string
 	StripeSecretKey     string
 	StripeWebhookSecret string
+	StripeCurrency      string // ISO 4217 (lowercase) — defaults to "try"
 	AWSRegion           string
 	AWSAccessKey        string
 	AWSSecretKey        string
@@ -30,7 +32,7 @@ func (c Config) IsProduction() bool {
 
 func Load() Config {
 	if err := godotenv.Load(); err != nil {
-		log.Println("No .env file found, reading from environment")
+		slog.Info("no .env file found, reading from environment")
 	}
 
 	origins := getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000")
@@ -51,6 +53,7 @@ func Load() Config {
 		CORSAllowedOrigins:  parsed,
 		StripeSecretKey:     getEnv("STRIPE_SECRET_KEY", ""),
 		StripeWebhookSecret: getEnv("STRIPE_WEBHOOK_SECRET", ""),
+		StripeCurrency:      strings.ToLower(getEnv("STRIPE_CURRENCY", "try")),
 		AWSRegion:           getEnv("AWS_REGION", "eu-central-1"),
 		AWSAccessKey:        getEnv("AWS_ACCESS_KEY", ""),
 		AWSSecretKey:        getEnv("AWS_SECRET_KEY", ""),
@@ -62,7 +65,7 @@ func Load() Config {
 		if cfg.IsProduction() {
 			log.Fatal("FATAL: JWT_SECRET is required in production (APP_ENV=production)")
 		}
-		log.Println("WARNING: JWT_SECRET not set; using insecure development fallback. Do NOT run this in production.")
+		slog.Warn("JWT_SECRET not set; using insecure development fallback — do NOT run this in production")
 		cfg.JWTSecret = "setpoint-dev-secret-change-in-prod"
 	}
 

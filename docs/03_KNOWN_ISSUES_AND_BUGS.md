@@ -31,21 +31,21 @@
 
 | # | Issue | Location | Impact |
 |---|---|---|---|
-| B-11 | **No pagination on list endpoints** | `tenants.sql`, `dashboard.sql` | `ListTenants` returns ALL tenants. `GetTenantBookings` is capped at 50 but has no offset. At scale, these queries will be slow and transfer excessive data. |
-| B-12 | **Booking slot is always 1 hour** | `booking_service.go:258-261` | `calculateEndTime` adds exactly 1 hour. No support for 30-minute or 2-hour bookings. |
-| B-13 | **Operating hours are hardcoded** | `booking_service.go:28-29` | `dayStartHour = 8`, `dayEndHour = 22` are constants. Different clubs cannot have custom operating hours. |
-| B-14 | **No booking cancellation flow** | Entire codebase | There is no endpoint to cancel a confirmed booking or issue a refund. Once confirmed, a booking exists forever. |
-| B-15 | **Upload service uses SHA-256 for dedup only** | `upload_service.go` | If two users upload the same image, they share the same S3 key. This is fine for efficiency but means deleting one user's image could affect another's. |
-| B-16 | **`pkg/` directory is empty** | `backend/pkg/` | Reserved but unused. No shared library code exists. |
-| B-17 | **No structured logging** | All files | Uses `log.Printf` everywhere. No structured logging library (zerolog, slog). Makes log aggregation and searching difficult. |
+| B-11 | **✅ [RESOLVED] No pagination on list endpoints** | `tenants.sql`, `dashboard.sql` | `ListTenants` returns ALL tenants. `GetTenantBookings` is capped at 50 but has no offset. At scale, these queries will be slow and transfer excessive data. |
+| B-12 | **✅ [RESOLVED] Booking slot is always 1 hour** | `booking_service.go:258-261` | `calculateEndTime` adds exactly 1 hour. No support for 30-minute or 2-hour bookings. |
+| B-13 | **✅ [RESOLVED] Operating hours are hardcoded** | `booking_service.go:28-29` | `dayStartHour = 8`, `dayEndHour = 22` are constants. Different clubs cannot have custom operating hours. |
+| B-14 | **✅ [RESOLVED] No booking cancellation flow** | Entire codebase | There is no endpoint to cancel a confirmed booking or issue a refund. Once confirmed, a booking exists forever. |
+| B-15 | **✅ [RESOLVED] Upload service uses SHA-256 for dedup only** | `upload_service.go` | If two users upload the same image, they share the same S3 key. This is fine for efficiency but means deleting one user's image could affect another's. |
+| B-16 | **✅ [RESOLVED] `pkg/` directory is empty** | `backend/pkg/` | Reserved but unused. No shared library code exists. |
+| B-17 | **✅ [RESOLVED] No structured logging** | All files | Uses `log.Printf` everywhere. No structured logging library (zerolog, slog). Makes log aggregation and searching difficult. |
 | B-18 | **✅ [RESOLVED] No request timeout middleware** | `main.go` | Server has `ReadTimeout: 10s` and `WriteTimeout: 10s`, but no per-handler context deadline. Long DB queries or Redis calls can hang. |
 
 ### 🟢 Low
 
 | # | Issue | Location | Impact |
 |---|---|---|---|
-| B-19 | **Health check doesn't verify Redis** | `health.go` | Only pings PostgreSQL, not Redis. A Redis outage would go undetected by health probes. |
-| B-20 | **Currency is hardcoded to TRY** | `booking_service.go:88` | `stripe.CurrencyTRY` — no multi-currency support. |
+| B-19 | **✅ [RESOLVED] Health check doesn't verify Redis** | `health.go` | Only pings PostgreSQL, not Redis. A Redis outage would go undetected by health probes. |
+| B-20 | **✅ [RESOLVED] Currency is hardcoded to TRY** | `booking_service.go:88` | `stripe.CurrencyTRY` — no multi-currency support. |
 | B-21 | **✅ [RESOLVED] Binary files in git** | `backend/api`, `backend/seed`, `backend/stress` | Compiled Go binaries (`api`, `seed`, `stress`) appear to be committed to git. These should be in `.gitignore`. |
 
 ---
@@ -56,8 +56,8 @@
 
 | # | Issue | Location | Impact |
 |---|---|---|---|
-| F-01 | **Checkout page has no auth gate** | `App.tsx:20` | `/checkout` is not wrapped in `ProtectedRoute`. While the lock API requires a JWT, a logged-out user who manually navigates to `/checkout` will see a broken page or get a confusing error. |
-| F-02 | **`/booking-confirmed` has no auth gate** | `App.tsx:21` | Same as above — unprotected route that should require authentication. |
+| F-01 | **✅ [RESOLVED] Checkout page has no auth gate** | `App.tsx:20` | `/checkout` is not wrapped in `ProtectedRoute`. While the lock API requires a JWT, a logged-out user who manually navigates to `/checkout` will see a broken page or get a confusing error. |
+| F-02 | **✅ [RESOLVED] `/booking-confirmed` has no auth gate** | `App.tsx:21` | Same as above — unprotected route that should require authentication. |
 
 ### 🟠 High
 
@@ -66,7 +66,7 @@
 | F-03 | **GalleryBento likely uses hardcoded images** | `ClubDetail/GalleryBento.tsx` | The component is imported but club detail pages don't pass dynamic image data. Gallery is likely static/placeholder. |
 | F-04 | **NoticeBox likely uses hardcoded content** | `ClubDetail/NoticeBox.tsx` | Same as above — probably static placeholder text, not tenant-specific policies. |
 | F-05 | **No loading states on mutations** | Various | Lock, review submission, court CRUD mutations show no loading spinners or disabled states beyond the button text change. No skeleton screens. |
-| F-06 | **No error boundary** | `App.tsx` | No React Error Boundary. If any component throws, the entire app crashes with a white screen. |
+| F-06 | **✅ [RESOLVED] No error boundary** | `App.tsx` | No React Error Boundary. If any component throws, the entire app crashes with a white screen. |
 | F-07 | **StatsStrip likely has hardcoded numbers** | `Landing/StatsStrip.tsx` | The "animated statistics bar" is likely displaying static/hardcoded numbers, not real-time platform metrics. |
 | F-08 | **Nav bar has dead `href="#"` link** | `TopNavBar.tsx:63` | "Find Courts" link has `href="#"` — a dead link. Should navigate to `/search`. |
 
@@ -74,12 +74,12 @@
 
 | # | Issue | Location | Impact |
 |---|---|---|---|
-| F-09 | **Auth interceptor reads localStorage directly** | `client.ts:10-21` | Instead of using `useAuthStore.getState().token`, the interceptor manually parses localStorage. This creates coupling to the Zustand persist key name `auth-storage` and internal state shape. |
+| F-09 | **✅ [RESOLVED] Auth interceptor reads localStorage directly** | `client.ts:10-21` | Instead of using `useAuthStore.getState().token`, the interceptor manually parses localStorage. This creates coupling to the Zustand persist key name `auth-storage` and internal state shape. |
 | F-10 | **No form validation library** | `LoginModal.tsx`, `SignupModal.tsx` | Manual validation with `useState` for errors. No form library (React Hook Form, Zod) for schema validation. Error messages are ad-hoc strings. |
 | F-11 | **`useGeolocation` hook is imported but not actively sorting results** | `hooks/useGeolocation.ts` | The hook and `haversineDistance` function exist but are not integrated into the search results sorting. Geolocation permission is requested but the data is unused. |
 | F-12 | **Tenant `surfaceType` and `minHourlyPrice` marked as optional** | `types/index.ts:20-22` | Comments say "mock-assigned client-side for filtering" — indicates the frontend may still have fallback mock data paths. |
 | F-13 | **No mobile hamburger menu** | `TopNavBar.tsx` | Desktop nav links are `hidden md:flex`. On mobile, there's no hamburger menu — only the Login/Signup buttons are visible. |
-| F-14 | **No 404 page** | `App.tsx` | No catch-all route for unmatched URLs. Users hitting invalid paths see a blank page. |
+| F-14 | **✅ [RESOLVED] No 404 page** | `App.tsx` | No catch-all route for unmatched URLs. Users hitting invalid paths see a blank page. |
 | F-15 | **No loading skeleton on ClubDetail** | `ClubDetail.tsx:17-26` | Loading state shows a plain "Loading..." text paragraph. No skeleton UI or shimmer animation. |
 
 ### 🟢 Low

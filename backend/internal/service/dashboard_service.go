@@ -96,28 +96,59 @@ func resolveStatsRange(from, to string, now time.Time) (time.Time, time.Time, er
 	return start, end, nil
 }
 
-func (s *DashboardService) GetBookings(ctx context.Context, tenantID, status string) ([]BookingRow, error) {
+type BookingsList struct {
+	Items []BookingRow `json:"items"`
+	Meta  PageMeta     `json:"meta"`
+}
+
+func (s *DashboardService) GetBookings(ctx context.Context, tenantID, status string, page, limit int) (BookingsList, error) {
 	tid, err := util.ParseUUID(tenantID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid tenant ID: %w", err)
+		return BookingsList{}, fmt.Errorf("invalid tenant ID: %w", err)
 	}
+
+	page, limit = normalizePage(page, limit)
+	offset := int32((page - 1) * limit)
 
 	if status != "" {
 		rows, err := s.queries.GetTenantBookingsByStatus(ctx, repository.GetTenantBookingsByStatusParams{
 			TenantID: tid,
 			Status:   repository.BookingStatus(status),
+			Limit:    int32(limit),
+			Offset:   offset,
 		})
 		if err != nil {
-			return nil, err
+			return BookingsList{}, err
 		}
-		return mapBookingsByStatus(rows), nil
+		total, err := s.queries.CountTenantBookingsByStatus(ctx, repository.CountTenantBookingsByStatusParams{
+			TenantID: tid,
+			Status:   repository.BookingStatus(status),
+		})
+		if err != nil {
+			return BookingsList{}, err
+		}
+		return BookingsList{
+			Items: mapBookingsByStatus(rows),
+			Meta:  buildPageMeta(page, limit, total),
+		}, nil
 	}
 
-	rows, err := s.queries.GetTenantBookings(ctx, tid)
+	rows, err := s.queries.GetTenantBookings(ctx, repository.GetTenantBookingsParams{
+		TenantID: tid,
+		Limit:    int32(limit),
+		Offset:   offset,
+	})
 	if err != nil {
-		return nil, err
+		return BookingsList{}, err
 	}
-	return mapBookings(rows), nil
+	total, err := s.queries.CountTenantBookings(ctx, tid)
+	if err != nil {
+		return BookingsList{}, err
+	}
+	return BookingsList{
+		Items: mapBookings(rows),
+		Meta:  buildPageMeta(page, limit, total),
+	}, nil
 }
 
 func (s *DashboardService) BlockCourt(ctx context.Context, tenantID, userID, courtID, date, startTime, endTime string) (string, error) {

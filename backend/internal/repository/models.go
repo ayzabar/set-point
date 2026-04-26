@@ -189,6 +189,8 @@ type Tenant struct {
 	Longitude   pgtype.Float8      `json:"longitude"`
 	Description string             `json:"description"`
 	Phone       string             `json:"phone"`
+	OpeningHour int32              `json:"opening_hour"`
+	ClosingHour int32              `json:"closing_hour"`
 }
 
 type User struct {

@@ -36,3 +36,10 @@ WHERE b.user_id = $1
   AND b.status = 'CONFIRMED'
 ORDER BY b.start_time DESC
 LIMIT 50;
+
+-- name: CancelBooking :one
+UPDATE bookings
+SET status = 'CANCELLED'
+WHERE id = $1
+  AND status = 'CONFIRMED'
+RETURNING *;

@@ -3,7 +3,7 @@ package api
 import (
 	"encoding/json"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/SetPointSaaS/backend/internal/service"
@@ -34,7 +34,7 @@ func (h *WebhookHandler) HandleStripe(w http.ResponseWriter, r *http.Request) {
 	sigHeader := r.Header.Get("Stripe-Signature")
 	event, err := webhook.ConstructEvent(payload, sigHeader, h.webhookSecret)
 	if err != nil {
-		log.Printf("Stripe webhook signature verification failed: %v", err)
+		slog.Warn("stripe webhook signature verification failed", "error", err)
 		writeError(w, http.StatusBadRequest, "invalid signature")
 		return
 	}
@@ -43,7 +43,7 @@ func (h *WebhookHandler) HandleStripe(w http.ResponseWriter, r *http.Request) {
 	case "payment_intent.succeeded":
 		var pi stripe.PaymentIntent
 		if err := json.Unmarshal(event.Data.Raw, &pi); err != nil {
-			log.Printf("Failed to unmarshal payment intent: %v", err)
+			slog.Error("failed to unmarshal payment intent", "error", err, "event_id", event.ID)
 			writeError(w, http.StatusBadRequest, "invalid event data")
 			return
 		}
@@ -55,26 +55,26 @@ func (h *WebhookHandler) HandleStripe(w http.ResponseWriter, r *http.Request) {
 		endTime := pi.Metadata["end_time"]
 
 		if userID == "" || courtID == "" || date == "" || startTime == "" || endTime == "" {
-			log.Printf("Missing metadata in payment intent %s", pi.ID)
+			slog.Warn("missing metadata in payment intent", "payment_intent_id", pi.ID)
 			writeError(w, http.StatusBadRequest, "missing metadata")
 			return
 		}
 
-		bookingID, err := h.bookingSvc.ConfirmBookingFromWebhook(r.Context(), event.ID, userID, courtID, date, startTime, endTime)
+		bookingID, err := h.bookingSvc.ConfirmBookingFromWebhook(r.Context(), event.ID, pi.ID, userID, courtID, date, startTime, endTime)
 		if err != nil {
-			log.Printf("Failed to confirm booking from webhook: %v", err)
+			slog.Error("failed to confirm booking from webhook", "error", err, "event_id", event.ID, "payment_intent_id", pi.ID)
 			writeError(w, http.StatusInternalServerError, "booking confirmation failed")
 			return
 		}
 
 		if bookingID == "" {
-			log.Printf("Webhook event %s already processed (idempotent skip) — payment_intent: %s", event.ID, pi.ID)
+			slog.Info("webhook event already processed (idempotent skip)", "event_id", event.ID, "payment_intent_id", pi.ID)
 		} else {
-			log.Printf("Booking confirmed via webhook: %s (payment_intent: %s)", bookingID, pi.ID)
+			slog.Info("booking confirmed via webhook", "booking_id", bookingID, "payment_intent_id", pi.ID)
 		}
 
 	default:
-		log.Printf("Unhandled Stripe event type: %s", event.Type)
+		slog.Debug("unhandled stripe event type", "type", event.Type)
 	}
 
 	w.WriteHeader(http.StatusOK)

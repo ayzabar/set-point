@@ -11,6 +11,31 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const cancelBooking = `-- name: CancelBooking :one
+UPDATE bookings
+SET status = 'CANCELLED'
+WHERE id = $1
+  AND status = 'CONFIRMED'
+RETURNING id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at
+`
+
+func (q *Queries) CancelBooking(ctx context.Context, id pgtype.UUID) (Booking, error) {
+	row := q.db.QueryRow(ctx, cancelBooking, id)
+	var i Booking
+	err := row.Scan(
+		&i.ID,
+		&i.CourtID,
+		&i.UserID,
+		&i.StartTime,
+		&i.EndTime,
+		&i.Price,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const createBooking = `-- name: CreateBooking :one
 INSERT INTO bookings (court_id, user_id, start_time, end_time, price, status)
 VALUES ($1, $2, $3, $4, $5, $6)

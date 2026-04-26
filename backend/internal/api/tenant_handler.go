@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/SetPointSaaS/backend/internal/service"
 	"github.com/SetPointSaaS/backend/internal/util"
@@ -21,6 +22,8 @@ type tenantResponse struct {
 	Longitude      *float64 `json:"longitude,omitempty"`
 	SurfaceType    string   `json:"surfaceType,omitempty"`
 	MinHourlyPrice *float64 `json:"minHourlyPrice,omitempty"`
+	OpeningHour    int      `json:"openingHour"`
+	ClosingHour    int      `json:"closingHour"`
 }
 
 func toTenantResponse(t service.TenantView) tenantResponse {
@@ -34,6 +37,8 @@ func toTenantResponse(t service.TenantView) tenantResponse {
 		Latitude:    t.Latitude,
 		Longitude:   t.Longitude,
 		SurfaceType: t.PrimarySurfaceType,
+		OpeningHour: t.OpeningHour,
+		ClosingHour: t.ClosingHour,
 	}
 	if t.MinHourlyPrice > 0 {
 		p := t.MinHourlyPrice
@@ -50,21 +55,25 @@ func NewTenantHandler(svc *service.TenantService) *TenantHandler {
 	return &TenantHandler{svc: svc}
 }
 
-// GET /api/v1/tenants?city=Ankara
+// GET /api/v1/tenants?city=Ankara&page=1&limit=50
 func (h *TenantHandler) List(w http.ResponseWriter, r *http.Request) {
 	city := r.URL.Query().Get("city")
+	page, limit := readPageParams(r)
 
-	tenants, err := h.svc.List(r.Context(), city)
+	result, err := h.svc.List(r.Context(), city, page, limit)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to fetch tenants")
 		return
 	}
 
-	resp := make([]tenantResponse, 0, len(tenants))
-	for _, t := range tenants {
-		resp = append(resp, toTenantResponse(t))
+	items := make([]tenantResponse, 0, len(result.Items))
+	for _, t := range result.Items {
+		items = append(items, toTenantResponse(t))
 	}
-	writeJSON(w, http.StatusOK, resp)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"items": items,
+		"meta":  result.Meta,
+	})
 }
 
 // GET /api/v1/tenants/{tenantID}
@@ -87,4 +96,12 @@ func (h *TenantHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, toTenantResponse(tenant))
+}
+
+// readPageParams parses ?page= and ?limit= query strings, returning zeros
+// when missing. The service layer handles defaults & clamping.
+func readPageParams(r *http.Request) (int, int) {
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	return page, limit
 }

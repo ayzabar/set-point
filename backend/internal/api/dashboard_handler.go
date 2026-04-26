@@ -44,7 +44,7 @@ func (h *DashboardHandler) Stats(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, stats)
 }
 
-// GET /api/v1/tenant/bookings?status=CONFIRMED
+// GET /api/v1/tenant/bookings?status=CONFIRMED&page=1&limit=50
 func (h *DashboardHandler) Bookings(w http.ResponseWriter, r *http.Request) {
 	claims := middleware.GetClaims(r.Context())
 	if claims == nil || claims.TenantID == "" {
@@ -53,14 +53,15 @@ func (h *DashboardHandler) Bookings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	status := r.URL.Query().Get("status")
+	page, limit := readPageParams(r)
 
-	bookings, err := h.svc.GetBookings(r.Context(), claims.TenantID, status)
+	result, err := h.svc.GetBookings(r.Context(), claims.TenantID, status, page, limit)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to fetch bookings")
 		return
 	}
 
-	writeJSON(w, http.StatusOK, bookings)
+	writeJSON(w, http.StatusOK, result)
 }
 
 type blockRequest struct {

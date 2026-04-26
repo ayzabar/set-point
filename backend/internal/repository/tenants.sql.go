@@ -11,10 +11,33 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countTenants = `-- name: CountTenants :one
+SELECT COUNT(*)::BIGINT FROM tenants
+`
+
+func (q *Queries) CountTenants(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countTenants)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countTenantsByCity = `-- name: CountTenantsByCity :one
+SELECT COUNT(*)::BIGINT FROM tenants WHERE city = $1
+`
+
+func (q *Queries) CountTenantsByCity(ctx context.Context, city string) (int64, error) {
+	row := q.db.QueryRow(ctx, countTenantsByCity, city)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const getTenantByID = `-- name: GetTenantByID :one
 SELECT
     t.id, t.name, t.address, t.city, t.rating, t.image_url,
     t.created_at, t.updated_at, t.latitude, t.longitude,
+    t.opening_hour, t.closing_hour,
     COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
     COALESCE((MODE() WITHIN GROUP (ORDER BY c.surface_type))::TEXT, '') AS primary_surface_type
 FROM tenants t
@@ -34,6 +57,8 @@ type GetTenantByIDRow struct {
 	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 	Latitude           pgtype.Float8      `json:"latitude"`
 	Longitude          pgtype.Float8      `json:"longitude"`
+	OpeningHour        int32              `json:"opening_hour"`
+	ClosingHour        int32              `json:"closing_hour"`
 	MinHourlyPrice     pgtype.Numeric     `json:"min_hourly_price"`
 	PrimarySurfaceType interface{}        `json:"primary_surface_type"`
 }
@@ -52,9 +77,31 @@ func (q *Queries) GetTenantByID(ctx context.Context, id pgtype.UUID) (GetTenantB
 		&i.UpdatedAt,
 		&i.Latitude,
 		&i.Longitude,
+		&i.OpeningHour,
+		&i.ClosingHour,
 		&i.MinHourlyPrice,
 		&i.PrimarySurfaceType,
 	)
+	return i, err
+}
+
+const getTenantHoursByCourt = `-- name: GetTenantHoursByCourt :one
+SELECT t.id AS tenant_id, t.opening_hour, t.closing_hour
+FROM tenants t
+JOIN courts c ON c.tenant_id = t.id
+WHERE c.id = $1
+`
+
+type GetTenantHoursByCourtRow struct {
+	TenantID    pgtype.UUID `json:"tenant_id"`
+	OpeningHour int32       `json:"opening_hour"`
+	ClosingHour int32       `json:"closing_hour"`
+}
+
+func (q *Queries) GetTenantHoursByCourt(ctx context.Context, id pgtype.UUID) (GetTenantHoursByCourtRow, error) {
+	row := q.db.QueryRow(ctx, getTenantHoursByCourt, id)
+	var i GetTenantHoursByCourtRow
+	err := row.Scan(&i.TenantID, &i.OpeningHour, &i.ClosingHour)
 	return i, err
 }
 
@@ -62,6 +109,7 @@ const getTenantsByCity = `-- name: GetTenantsByCity :many
 SELECT
     t.id, t.name, t.address, t.city, t.rating, t.image_url,
     t.created_at, t.updated_at, t.latitude, t.longitude,
+    t.opening_hour, t.closing_hour,
     COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
     COALESCE((MODE() WITHIN GROUP (ORDER BY c.surface_type))::TEXT, '') AS primary_surface_type
 FROM tenants t
@@ -69,7 +117,14 @@ LEFT JOIN courts c ON c.tenant_id = t.id
 WHERE t.city = $1
 GROUP BY t.id
 ORDER BY t.rating DESC
+LIMIT $2 OFFSET $3
 `
+
+type GetTenantsByCityParams struct {
+	City   string `json:"city"`
+	Limit  int32  `json:"limit"`
+	Offset int32  `json:"offset"`
+}
 
 type GetTenantsByCityRow struct {
 	ID                 pgtype.UUID        `json:"id"`
@@ -82,12 +137,14 @@ type GetTenantsByCityRow struct {
 	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 	Latitude           pgtype.Float8      `json:"latitude"`
 	Longitude          pgtype.Float8      `json:"longitude"`
+	OpeningHour        int32              `json:"opening_hour"`
+	ClosingHour        int32              `json:"closing_hour"`
 	MinHourlyPrice     pgtype.Numeric     `json:"min_hourly_price"`
 	PrimarySurfaceType interface{}        `json:"primary_surface_type"`
 }
 
-func (q *Queries) GetTenantsByCity(ctx context.Context, city string) ([]GetTenantsByCityRow, error) {
-	rows, err := q.db.Query(ctx, getTenantsByCity, city)
+func (q *Queries) GetTenantsByCity(ctx context.Context, arg GetTenantsByCityParams) ([]GetTenantsByCityRow, error) {
+	rows, err := q.db.Query(ctx, getTenantsByCity, arg.City, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -106,6 +163,8 @@ func (q *Queries) GetTenantsByCity(ctx context.Context, city string) ([]GetTenan
 			&i.UpdatedAt,
 			&i.Latitude,
 			&i.Longitude,
+			&i.OpeningHour,
+			&i.ClosingHour,
 			&i.MinHourlyPrice,
 			&i.PrimarySurfaceType,
 		); err != nil {
@@ -123,13 +182,20 @@ const listTenants = `-- name: ListTenants :many
 SELECT
     t.id, t.name, t.address, t.city, t.rating, t.image_url,
     t.created_at, t.updated_at, t.latitude, t.longitude,
+    t.opening_hour, t.closing_hour,
     COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
     COALESCE((MODE() WITHIN GROUP (ORDER BY c.surface_type))::TEXT, '') AS primary_surface_type
 FROM tenants t
 LEFT JOIN courts c ON c.tenant_id = t.id
 GROUP BY t.id
 ORDER BY t.name
+LIMIT $1 OFFSET $2
 `
+
+type ListTenantsParams struct {
+	Limit  int32 `json:"limit"`
+	Offset int32 `json:"offset"`
+}
 
 type ListTenantsRow struct {
 	ID                 pgtype.UUID        `json:"id"`
@@ -142,12 +208,14 @@ type ListTenantsRow struct {
 	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 	Latitude           pgtype.Float8      `json:"latitude"`
 	Longitude          pgtype.Float8      `json:"longitude"`
+	OpeningHour        int32              `json:"opening_hour"`
+	ClosingHour        int32              `json:"closing_hour"`
 	MinHourlyPrice     pgtype.Numeric     `json:"min_hourly_price"`
 	PrimarySurfaceType interface{}        `json:"primary_surface_type"`
 }
 
-func (q *Queries) ListTenants(ctx context.Context) ([]ListTenantsRow, error) {
-	rows, err := q.db.Query(ctx, listTenants)
+func (q *Queries) ListTenants(ctx context.Context, arg ListTenantsParams) ([]ListTenantsRow, error) {
+	rows, err := q.db.Query(ctx, listTenants, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -166,6 +234,8 @@ func (q *Queries) ListTenants(ctx context.Context) ([]ListTenantsRow, error) {
 			&i.UpdatedAt,
 			&i.Latitude,
 			&i.Longitude,
+			&i.OpeningHour,
+			&i.ClosingHour,
 			&i.MinHourlyPrice,
 			&i.PrimarySurfaceType,
 		); err != nil {

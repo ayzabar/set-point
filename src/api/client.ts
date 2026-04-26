@@ -7,17 +7,9 @@ const client = axios.create({
 });
 
 client.interceptors.request.use((config) => {
-  const raw = localStorage.getItem('auth-storage');
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw);
-      const token = parsed?.state?.token;
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    } catch {
-      // ignore malformed storage
-    }
+  const token = useAuthStore.getState().token;
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });

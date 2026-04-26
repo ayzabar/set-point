@@ -13,34 +13,42 @@ import (
 
 	"github.com/SetPointSaaS/backend/internal/repository"
 	"github.com/SetPointSaaS/backend/internal/util"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"github.com/stripe/stripe-go/v76"
 	"github.com/stripe/stripe-go/v76/paymentintent"
+	"github.com/stripe/stripe-go/v76/refund"
 )
 
 var (
-	ErrSlotAlreadyLocked = errors.New("slot is already locked by another user")
-	ErrLockNotOwned      = errors.New("lock expired or not owned by you")
-	ErrInvalidTimeFormat = errors.New("start_time must be HH:MM")
-	ErrDateNotFuture     = errors.New("date must be today or in the future")
-	ErrOutsideHours      = errors.New("requested time is outside operating hours (08:00–22:00)")
-	ErrInvalidDate       = errors.New("invalid date format, expected YYYY-MM-DD")
+	ErrSlotAlreadyLocked  = errors.New("slot is already locked by another user")
+	ErrLockNotOwned       = errors.New("lock expired or not owned by you")
+	ErrInvalidTimeFormat  = errors.New("start_time must be HH:MM")
+	ErrDateNotFuture      = errors.New("date must be today or in the future")
+	ErrOutsideHours       = errors.New("requested time is outside operating hours")
+	ErrInvalidDate        = errors.New("invalid date format, expected YYYY-MM-DD")
+	ErrInvalidDuration    = errors.New("duration_min must be one of 30, 60, 90, 120")
+	ErrBookingNotFound    = errors.New("booking not found")
+	ErrBookingNotOwner    = errors.New("booking does not belong to this user")
+	ErrBookingNotCancellable = errors.New("only confirmed bookings can be cancelled")
 )
 
 const (
-	lockTTL      = 10 * time.Minute
-	dayStartHour = 8
-	dayEndHour   = 22
-
-	// SCAN page size — 200 is small enough to be cheap, large enough to keep
-	// round-trips down for typical court schedules.
+	lockTTL              = 10 * time.Minute
+	defaultDayStartHour  = 8
+	defaultDayEndHour    = 22
+	defaultDurationMin   = 60
 	availabilityScanCount = 200
-
 	webhookIdempotencyTTL = 24 * time.Hour
 )
+
+// allowedDurations are the slot lengths the booking flow supports.
+var allowedDurations = map[int]struct{}{
+	30: {}, 60: {}, 90: {}, 120: {},
+}
 
 var hhmmPattern = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
 
@@ -55,22 +63,43 @@ type LockResult struct {
 	ClientSecret string `json:"client_secret"`
 }
 
-type BookingService struct {
-	queries *repository.Queries
-	pool    *pgxpool.Pool
-	rdb     *redis.Client
-	now     func() time.Time // injected for testing
+type CancelResult struct {
+	BookingID string `json:"booking_id"`
+	Refunded  bool   `json:"refunded"`
 }
 
-func NewBookingService(q *repository.Queries, pool *pgxpool.Pool, rdb *redis.Client) *BookingService {
-	return &BookingService{queries: q, pool: pool, rdb: rdb, now: time.Now}
+type BookingService struct {
+	queries  *repository.Queries
+	pool     *pgxpool.Pool
+	rdb      *redis.Client
+	currency string           // ISO 4217 lowercase, e.g. "try", "eur"
+	now      func() time.Time // injected for testing
+}
+
+func NewBookingService(q *repository.Queries, pool *pgxpool.Pool, rdb *redis.Client, currency string) *BookingService {
+	if currency == "" {
+		currency = string(stripe.CurrencyTRY)
+	}
+	return &BookingService{
+		queries:  q,
+		pool:     pool,
+		rdb:      rdb,
+		currency: strings.ToLower(currency),
+		now:      time.Now,
+	}
 }
 
 // ValidateBookingTime enforces the same input rules used by the lock and
-// availability paths so callers can fail fast with a 400.
-func ValidateBookingTime(date, startTime string, now time.Time) error {
+// availability paths so callers can fail fast with a 400. Operating hours
+// default to 08:00–22:00 if openHour/closeHour are zero — callers that have
+// loaded per-tenant hours should pass them explicitly.
+func ValidateBookingTime(date, startTime string, durationMin, openHour, closeHour int, now time.Time) error {
 	if !hhmmPattern.MatchString(startTime) {
 		return ErrInvalidTimeFormat
+	}
+
+	if _, ok := allowedDurations[durationMin]; !ok {
+		return ErrInvalidDuration
 	}
 
 	parsed, err := time.Parse("2006-01-02", date)
@@ -83,9 +112,15 @@ func ValidateBookingTime(date, startTime string, now time.Time) error {
 		return ErrDateNotFuture
 	}
 
-	hour, _ := parseTime(startTime)
-	if hour < dayStartHour || hour >= dayEndHour {
-		return ErrOutsideHours
+	if openHour == 0 && closeHour == 0 {
+		openHour, closeHour = defaultDayStartHour, defaultDayEndHour
+	}
+
+	startH, startM := parseTime(startTime)
+	startMinutes := startH*60 + startM
+	endMinutes := startMinutes + durationMin
+	if startMinutes < openHour*60 || endMinutes > closeHour*60 {
+		return fmt.Errorf("%w (%02d:00–%02d:00)", ErrOutsideHours, openHour, closeHour)
 	}
 
 	return nil
@@ -100,8 +135,22 @@ func lockKeyPrefix(courtID, date string) string {
 }
 
 // LockSlot acquires a Redis lock and creates a Stripe PaymentIntent.
-func (s *BookingService) LockSlot(ctx context.Context, userID, courtID, date, startTime string) (*LockResult, error) {
-	if err := ValidateBookingTime(date, startTime, s.now()); err != nil {
+func (s *BookingService) LockSlot(ctx context.Context, userID, courtID, date, startTime string, durationMin int) (*LockResult, error) {
+	if durationMin == 0 {
+		durationMin = defaultDurationMin
+	}
+
+	courtUUID, err := util.ParseUUID(courtID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid court ID: %w", err)
+	}
+
+	hours, err := s.tenantHoursForCourt(ctx, courtUUID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := ValidateBookingTime(date, startTime, durationMin, hours.open, hours.close, s.now()); err != nil {
 		return nil, err
 	}
 
@@ -114,33 +163,27 @@ func (s *BookingService) LockSlot(ctx context.Context, userID, courtID, date, st
 		return nil, ErrSlotAlreadyLocked
 	}
 
-	// Fetch court for dynamic pricing
-	courtUUID, err := util.ParseUUID(courtID)
-	if err != nil {
-		return nil, fmt.Errorf("invalid court ID: %w", err)
-	}
-
 	court, err := s.queries.GetCourtByID(ctx, courtUUID)
 	if err != nil {
-		// Rollback the lock on failure
 		s.rdb.Del(ctx, key)
 		return nil, fmt.Errorf("court not found: %w", err)
 	}
 
 	hourlyPrice := util.NumericToFloat(court.BaseHourlyPrice)
-	endTime := calculateEndTime(startTime)
-	amountCents := int64(math.Round(hourlyPrice * 100))
+	endTime := calculateEndTime(startTime, durationMin)
+	totalPrice := hourlyPrice * float64(durationMin) / 60.0
+	amountCents := int64(math.Round(totalPrice * 100))
 
-	// Create Stripe PaymentIntent
 	params := &stripe.PaymentIntentParams{
 		Amount:   stripe.Int64(amountCents),
-		Currency: stripe.String(string(stripe.CurrencyTRY)),
+		Currency: stripe.String(s.currency),
 		Metadata: map[string]string{
-			"court_id":   courtID,
-			"date":       date,
-			"start_time": startTime,
-			"end_time":   endTime,
-			"user_id":    userID,
+			"court_id":     courtID,
+			"date":         date,
+			"start_time":   startTime,
+			"end_time":     endTime,
+			"user_id":      userID,
+			"duration_min": strconv.Itoa(durationMin),
 		},
 		AutomaticPaymentMethods: &stripe.PaymentIntentAutomaticPaymentMethodsParams{
 			Enabled: stripe.Bool(true),
@@ -149,7 +192,6 @@ func (s *BookingService) LockSlot(ctx context.Context, userID, courtID, date, st
 
 	pi, err := paymentintent.New(params)
 	if err != nil {
-		// Rollback the lock on Stripe failure
 		s.rdb.Del(ctx, key)
 		return nil, fmt.Errorf("stripe payment intent: %w", err)
 	}
@@ -157,7 +199,8 @@ func (s *BookingService) LockSlot(ctx context.Context, userID, courtID, date, st
 	return &LockResult{ClientSecret: pi.ClientSecret}, nil
 }
 
-// GetAvailability merges Postgres bookings and Redis locks into a full-day slot grid.
+// GetAvailability merges Postgres bookings and Redis locks into a slot grid
+// sized to the tenant's operating hours.
 func (s *BookingService) GetAvailability(ctx context.Context, courtID, date string) ([]TimeSlotResult, error) {
 	courtUUID, err := util.ParseUUID(courtID)
 	if err != nil {
@@ -169,6 +212,11 @@ func (s *BookingService) GetAvailability(ctx context.Context, courtID, date stri
 		return nil, fmt.Errorf("court not found: %w", err)
 	}
 	hourlyPrice := util.NumericToFloat(court.BaseHourlyPrice)
+
+	hours, err := s.tenantHoursForCourt(ctx, courtUUID)
+	if err != nil {
+		return nil, err
+	}
 
 	dateParsed, err := time.Parse("2006-01-02", date)
 	if err != nil {
@@ -200,8 +248,8 @@ func (s *BookingService) GetAvailability(ctx context.Context, courtID, date stri
 		return nil, fmt.Errorf("redis scan error: %w", err)
 	}
 
-	slots := make([]TimeSlotResult, 0, dayEndHour-dayStartHour)
-	for h := dayStartHour; h < dayEndHour; h++ {
+	slots := make([]TimeSlotResult, 0, hours.close-hours.open)
+	for h := hours.open; h < hours.close; h++ {
 		startStr := fmt.Sprintf("%02d:00", h)
 		endStr := fmt.Sprintf("%02d:00", h+1)
 
@@ -252,15 +300,14 @@ func (s *BookingService) scanLocks(ctx context.Context, courtID, date string) (m
 // ConfirmBookingFromWebhook is called by the Stripe webhook after payment succeeds.
 // It is idempotent: a second call with the same eventID is a no-op, and a duplicate
 // (court_id, start_time) insert is also treated as success so Stripe stops retrying.
-func (s *BookingService) ConfirmBookingFromWebhook(ctx context.Context, eventID, userID, courtID, date, startTime, endTime string) (string, error) {
-	// Idempotency guard — short-circuit if we've already processed this Stripe event.
+func (s *BookingService) ConfirmBookingFromWebhook(ctx context.Context, eventID, paymentIntentID, userID, courtID, date, startTime, endTime string) (string, error) {
 	if eventID != "" {
 		ok, err := s.rdb.SetNX(ctx, "webhook:processed:"+eventID, "1", webhookIdempotencyTTL).Result()
 		if err != nil {
 			return "", fmt.Errorf("idempotency check: %w", err)
 		}
 		if !ok {
-			return "", nil // already handled — caller should still 200 OK
+			return "", nil
 		}
 	}
 
@@ -332,16 +379,111 @@ func (s *BookingService) ConfirmBookingFromWebhook(ctx context.Context, eventID,
 		return "", fmt.Errorf("commit tx: %w", err)
 	}
 
-	// Delete the Redis lock
-	key := lockKey(courtID, date, startTime)
-	s.rdb.Del(ctx, key)
+	// Persist the Stripe PaymentIntent → booking mapping so cancellations
+	// can later find which charge to refund.
+	if paymentIntentID != "" {
+		_ = s.rdb.Set(ctx,
+			"booking:payment_intent:"+util.UUIDToString(booking.ID),
+			paymentIntentID,
+			0, // no expiry — owned for the booking lifetime
+		).Err()
+	}
+
+	s.rdb.Del(ctx, lockKey(courtID, date, startTime))
 
 	return util.UUIDToString(booking.ID), nil
 }
 
-func calculateEndTime(startTime string) string {
+// CancelBooking marks a CONFIRMED booking as CANCELLED, releases any Redis
+// lock for that slot, and best-effort issues a Stripe refund if the payment
+// intent ID is on hand. Only the booking owner may cancel.
+func (s *BookingService) CancelBooking(ctx context.Context, userID, bookingID string) (*CancelResult, error) {
+	uid, err := util.ParseUUID(userID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid user ID: %w", err)
+	}
+	bid, err := util.ParseUUID(bookingID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid booking ID: %w", err)
+	}
+
+	booking, err := s.queries.GetBookingByID(ctx, bid)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrBookingNotFound
+		}
+		return nil, fmt.Errorf("get booking: %w", err)
+	}
+
+	if booking.UserID != uid {
+		return nil, ErrBookingNotOwner
+	}
+
+	if booking.Status != repository.BookingStatusCONFIRMED {
+		return nil, ErrBookingNotCancellable
+	}
+
+	updated, err := s.queries.CancelBooking(ctx, bid)
+	if err != nil {
+		// CancelBooking has WHERE status = 'CONFIRMED'; a no-row result means
+		// someone raced us and already changed the status.
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrBookingNotCancellable
+		}
+		return nil, fmt.Errorf("cancel booking: %w", err)
+	}
+
+	// Release any lingering Redis lock for this slot. We compute it from the
+	// stored start_time so cancellations work even if the lock had already
+	// expired or been deleted.
+	if updated.StartTime.Valid {
+		startStr := updated.StartTime.Time.UTC().Format("15:04")
+		dateStr := updated.StartTime.Time.UTC().Format("2006-01-02")
+		s.rdb.Del(ctx, lockKey(util.UUIDToString(updated.CourtID), dateStr, startStr))
+	}
+
+	// Best-effort Stripe refund. Skipped silently if Stripe key is unset
+	// (sandbox/dev) or no payment-intent mapping was stored.
+	refunded := false
+	if stripe.Key != "" {
+		piKey := "booking:payment_intent:" + util.UUIDToString(updated.ID)
+		if pi, err := s.rdb.Get(ctx, piKey).Result(); err == nil && pi != "" {
+			if _, refErr := refund.New(&stripe.RefundParams{
+				PaymentIntent: stripe.String(pi),
+			}); refErr == nil {
+				refunded = true
+				s.rdb.Del(ctx, piKey)
+			}
+		}
+	}
+
+	return &CancelResult{
+		BookingID: util.UUIDToString(updated.ID),
+		Refunded:  refunded,
+	}, nil
+}
+
+type tenantHours struct{ open, close int }
+
+func (s *BookingService) tenantHoursForCourt(ctx context.Context, courtID pgtype.UUID) (tenantHours, error) {
+	row, err := s.queries.GetTenantHoursByCourt(ctx, courtID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return tenantHours{}, fmt.Errorf("court not found")
+		}
+		return tenantHours{}, fmt.Errorf("load tenant hours: %w", err)
+	}
+	return tenantHours{open: int(row.OpeningHour), close: int(row.ClosingHour)}, nil
+}
+
+// calculateEndTime returns the slot's end time given a duration in minutes.
+func calculateEndTime(startTime string, durationMin int) string {
+	if durationMin <= 0 {
+		durationMin = defaultDurationMin
+	}
 	h, m := parseTime(startTime)
-	return fmt.Sprintf("%02d:%02d", h+1, m)
+	total := h*60 + m + durationMin
+	return fmt.Sprintf("%02d:%02d", total/60, total%60)
 }
 
 // lockKeyStartTime extracts the HH:MM suffix from a Redis lock key, given the

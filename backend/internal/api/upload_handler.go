@@ -48,7 +48,8 @@ func (h *UploadHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	}
 	reader := bytes.NewReader(buf.Bytes())
 
-	url, err := h.uploadSvc.Upload(r.Context(), header.Filename, reader, header.Size)
+	scope := "tenants/" + claims.TenantID
+	url, err := h.uploadSvc.Upload(r.Context(), scope, header.Filename, reader, header.Size)
 	if err != nil {
 		if errors.Is(err, service.ErrInvalidFileType) {
 			writeError(w, http.StatusBadRequest, err.Error())
