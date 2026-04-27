@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useTenantCourts, useBlockCourt } from '../../api/hooks';
+import { Spinner } from '../../components/Spinner';
 
 interface BlockTimeModalProps {
   open: boolean;
@@ -167,8 +168,9 @@ export function BlockTimeModal({ open, onClose }: BlockTimeModalProps) {
           <button
             type="submit"
             disabled={blockMutation.isPending}
-            className="w-full bg-primary text-on-primary py-3 rounded-xl font-bold text-sm tracking-tight hover:opacity-90 transition-all disabled:opacity-50"
+            className="w-full bg-primary text-on-primary py-3 rounded-xl font-bold text-sm tracking-tight hover:opacity-90 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2"
           >
+            {blockMutation.isPending && <Spinner />}
             {blockMutation.isPending ? 'Blocking...' : 'Block Slot'}
           </button>
         </form>

@@ -63,32 +63,32 @@
 
 | # | Issue | Location | Impact |
 |---|---|---|---|
-| F-03 | **GalleryBento likely uses hardcoded images** | `ClubDetail/GalleryBento.tsx` | The component is imported but club detail pages don't pass dynamic image data. Gallery is likely static/placeholder. |
-| F-04 | **NoticeBox likely uses hardcoded content** | `ClubDetail/NoticeBox.tsx` | Same as above — probably static placeholder text, not tenant-specific policies. |
-| F-05 | **No loading states on mutations** | Various | Lock, review submission, court CRUD mutations show no loading spinners or disabled states beyond the button text change. No skeleton screens. |
+| F-03 | **✅ [RESOLVED] GalleryBento likely uses hardcoded images** | `ClubDetail/GalleryBento.tsx` | The component is imported but club detail pages don't pass dynamic image data. Gallery is likely static/placeholder. |
+| F-04 | **✅ [RESOLVED] NoticeBox likely uses hardcoded content** | `ClubDetail/NoticeBox.tsx` | Same as above — probably static placeholder text, not tenant-specific policies. |
+| F-05 | **✅ [RESOLVED] No loading states on mutations** | Various | Lock, review submission, court CRUD mutations show no loading spinners or disabled states beyond the button text change. No skeleton screens. |
 | F-06 | **✅ [RESOLVED] No error boundary** | `App.tsx` | No React Error Boundary. If any component throws, the entire app crashes with a white screen. |
-| F-07 | **StatsStrip likely has hardcoded numbers** | `Landing/StatsStrip.tsx` | The "animated statistics bar" is likely displaying static/hardcoded numbers, not real-time platform metrics. |
-| F-08 | **Nav bar has dead `href="#"` link** | `TopNavBar.tsx:63` | "Find Courts" link has `href="#"` — a dead link. Should navigate to `/search`. |
+| F-07 | **✅ [RESOLVED] StatsStrip likely has hardcoded numbers** | `Landing/StatsStrip.tsx` | The "animated statistics bar" is likely displaying static/hardcoded numbers, not real-time platform metrics. |
+| F-08 | **✅ [RESOLVED] Nav bar has dead `href="#"` link** | `TopNavBar.tsx:63` | "Find Courts" link has `href="#"` — a dead link. Should navigate to `/search`. |
 
 ### 🟡 Medium
 
 | # | Issue | Location | Impact |
 |---|---|---|---|
 | F-09 | **✅ [RESOLVED] Auth interceptor reads localStorage directly** | `client.ts:10-21` | Instead of using `useAuthStore.getState().token`, the interceptor manually parses localStorage. This creates coupling to the Zustand persist key name `auth-storage` and internal state shape. |
-| F-10 | **No form validation library** | `LoginModal.tsx`, `SignupModal.tsx` | Manual validation with `useState` for errors. No form library (React Hook Form, Zod) for schema validation. Error messages are ad-hoc strings. |
-| F-11 | **`useGeolocation` hook is imported but not actively sorting results** | `hooks/useGeolocation.ts` | The hook and `haversineDistance` function exist but are not integrated into the search results sorting. Geolocation permission is requested but the data is unused. |
-| F-12 | **Tenant `surfaceType` and `minHourlyPrice` marked as optional** | `types/index.ts:20-22` | Comments say "mock-assigned client-side for filtering" — indicates the frontend may still have fallback mock data paths. |
-| F-13 | **No mobile hamburger menu** | `TopNavBar.tsx` | Desktop nav links are `hidden md:flex`. On mobile, there's no hamburger menu — only the Login/Signup buttons are visible. |
+| F-10 | **✅ [RESOLVED] No form validation library** | `LoginModal.tsx`, `SignupModal.tsx` | Manual validation with `useState` for errors. No form library (React Hook Form, Zod) for schema validation. Error messages are ad-hoc strings. |
+| F-11 | **✅ [RESOLVED] `useGeolocation` hook is imported but not actively sorting results** | `hooks/useGeolocation.ts` | The hook and `haversineDistance` function exist but are not integrated into the search results sorting. Geolocation permission is requested but the data is unused. |
+| F-12 | **✅ [RESOLVED] Tenant `surfaceType` and `minHourlyPrice` marked as optional** | `types/index.ts:20-22` | Comments say "mock-assigned client-side for filtering" — indicates the frontend may still have fallback mock data paths. |
+| F-13 | **✅ [RESOLVED] No mobile hamburger menu** | `TopNavBar.tsx` | Desktop nav links are `hidden md:flex`. On mobile, there's no hamburger menu — only the Login/Signup buttons are visible. |
 | F-14 | **✅ [RESOLVED] No 404 page** | `App.tsx` | No catch-all route for unmatched URLs. Users hitting invalid paths see a blank page. |
-| F-15 | **No loading skeleton on ClubDetail** | `ClubDetail.tsx:17-26` | Loading state shows a plain "Loading..." text paragraph. No skeleton UI or shimmer animation. |
+| F-15 | **✅ [RESOLVED] No loading skeleton on ClubDetail** | `ClubDetail.tsx:17-26` | Loading state shows a plain "Loading..." text paragraph. No skeleton UI or shimmer animation. |
 
 ### 🟢 Low
 
 | # | Issue | Location | Impact |
 |---|---|---|---|
-| F-16 | **Backwards-compat redirect may be unnecessary** | `App.tsx:46` | `/admin/dashboard → /admin/overview` redirect suggests a recent refactor. Can be removed once old links are cleared. |
-| F-17 | **No favicon or meta tags in index.html** | `index.html` | Missing SEO meta tags, Open Graph tags, and a proper favicon. |
-| F-18 | **Console errors on failed geolocation** | `useGeolocation.ts` | If user denies location permission, error state is set but not surfaced to the user. Silent failure. |
+| F-16 | **✅ [RESOLVED] Backwards-compat redirect may be unnecessary** | `App.tsx:46` | `/admin/dashboard → /admin/overview` redirect suggests a recent refactor. Can be removed once old links are cleared. |
+| F-17 | **✅ [RESOLVED] No favicon or meta tags in index.html** | `index.html` | Missing SEO meta tags, Open Graph tags, and a proper favicon. |
+| F-18 | **✅ [RESOLVED] Console errors on failed geolocation** | `useGeolocation.ts` | If user denies location permission, error state is set but not surfaced to the user. Silent failure. |
 
 ---
 

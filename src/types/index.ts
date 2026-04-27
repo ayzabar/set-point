@@ -16,10 +16,17 @@ export interface Tenant {
   imageUrl: string;
   latitude?: number;
   longitude?: number;
-  /** Primary court surface — provided by backend, or mock-assigned client-side for filtering. */
+  /** Primary court surface across this club's courts. */
   surfaceType?: 'CLAY' | 'HARD' | 'GRASS' | 'SYNTHETIC';
-  /** Cheapest hourly price across courts — provided by backend, or mock-assigned client-side. */
+  /** Cheapest hourly price across this club's courts. */
   minHourlyPrice?: number;
+  /** Tenant-supplied long description (added in backend Phase 1). */
+  description?: string;
+  /** Tenant contact phone (added in backend Phase 1). */
+  phone?: string;
+  /** Operating hours window (added in backend Phase 3). */
+  openingHour?: number;
+  closingHour?: number;
 }
 
 export interface Court {

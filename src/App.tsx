@@ -63,9 +63,6 @@ function App() {
             <Route path="courts" element={<CourtsManagement />} />
           </Route>
 
-          {/* Backwards-compat redirect */}
-          <Route path="/admin/dashboard" element={<Navigate to="/admin/overview" replace />} />
-
           {/* Catch-all 404 — must be last */}
           <Route path="*" element={<NotFound />} />
         </Routes>

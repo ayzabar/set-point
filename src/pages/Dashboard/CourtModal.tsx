@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAddCourt, useUpdateCourt } from '../../api/hooks';
+import { Spinner } from '../../components/Spinner';
 import type { Court } from '../../types';
 
 interface CourtModalProps {
@@ -221,8 +222,9 @@ export function CourtModal({ open, onClose, court }: CourtModalProps) {
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="w-full bg-primary text-on-primary py-3 rounded-xl font-bold text-sm tracking-tight hover:opacity-90 transition-all disabled:opacity-50"
+            className="w-full bg-primary text-on-primary py-3 rounded-xl font-bold text-sm tracking-tight hover:opacity-90 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2"
           >
+            {mutation.isPending && <Spinner />}
             {mutation.isPending
               ? (isEdit ? 'Updating...' : 'Adding...')
               : (isEdit ? 'Update Court' : 'Add Court')}

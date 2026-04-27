@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useProfile, useUpdateProfile, useUploadAvatar, useUserBookings } from '../api/hooks';
 import { BookingHistoryCard } from './Profile/BookingHistoryCard';
 import { ReviewModal } from './Profile/ReviewModal';
+import { Spinner } from '../components/Spinner';
 import type { UserBooking } from '../types';
 
 type Tab = 'profile' | 'bookings';
@@ -327,8 +328,9 @@ export default function Profile() {
                     <button
                       type="submit"
                       disabled={updateProfile.isPending}
-                      className="w-full bg-primary text-on-primary py-3.5 rounded-xl font-bold text-sm tracking-tight hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50"
+                      className="w-full bg-primary text-on-primary py-3.5 rounded-xl font-bold text-sm tracking-tight hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2"
                     >
+                      {updateProfile.isPending && <Spinner />}
                       {updateProfile.isPending ? 'Saving...' : 'Save Changes'}
                     </button>
                   </form>

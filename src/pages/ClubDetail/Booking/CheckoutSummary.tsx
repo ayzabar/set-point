@@ -1,3 +1,5 @@
+import { Spinner } from '../../../components/Spinner';
+
 interface CheckoutSummaryProps {
   selectedPrice: number | null;
   onProceed: () => void;
@@ -36,8 +38,9 @@ export function CheckoutSummary({
             : 'bg-surface-dim text-secondary cursor-not-allowed shadow-none'
         }`}
       >
+        {loading && <Spinner />}
         {loading ? 'Reserving...' : 'Proceed to Payment'}
-        <span className="material-symbols-outlined">arrow_forward</span>
+        {!loading && <span className="material-symbols-outlined">arrow_forward</span>}
       </button>
     </div>
   );

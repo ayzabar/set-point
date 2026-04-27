@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSubmitReview } from '../../api/hooks';
+import { Spinner } from '../../components/Spinner';
 import type { UserBooking } from '../../types';
 
 interface ReviewModalProps {
@@ -153,8 +154,9 @@ export function ReviewModal({ open, booking, onClose, onSuccess }: ReviewModalPr
           <button
             type="submit"
             disabled={submitReview.isPending}
-            className="w-full bg-primary text-on-primary py-3 rounded-xl font-bold text-sm tracking-tight hover:opacity-90 transition-all disabled:opacity-50"
+            className="w-full bg-primary text-on-primary py-3 rounded-xl font-bold text-sm tracking-tight hover:opacity-90 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2"
           >
+            {submitReview.isPending && <Spinner />}
             {submitReview.isPending ? 'Submitting...' : 'Submit Review'}
           </button>
         </form>

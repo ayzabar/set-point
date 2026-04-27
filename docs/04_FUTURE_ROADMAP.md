@@ -64,6 +64,16 @@ These items must be completed before any public deployment.
 | R-34 | **E2E Test Suite** | 16h | Playwright tests for critical flows: register → login → search → book → pay → confirm → review. |
 | R-35 | **API Documentation** | 4h | OpenAPI 3.0 spec auto-generated from handler annotations. Swagger UI at `/docs`. |
 
+### Post-Audit Follow-ups (From Known Issues Resolution)
+
+| # | Feature | Effort | Description |
+|---|---|---|---|
+| R-36 | **Frontend Pagination UI** | 3h | Build "Load More" or page jumper UI components for search results and dashboard. Backend pagination envelope `{items, meta}` is already wired. |
+| R-37 | **Durable Payment Refunds** | 2h | Store `stripe_payment_intent_id` persistently in the `bookings` table instead of Redis to ensure refunds survive Redis evictions/restarts. |
+| R-38 | **Tenant Profile Editing** | 3h | Add an edit form in the Tenant Dashboard allowing club owners to update their `description` and `phone` fields. |
+| R-39 | **Bundle Size Optimization** | 2h | Route-split the auth modals or swap to `zod` mini build to reduce the main chunk size (currently ~691 kB due to full zod schema kernel). |
+| R-40 | **Dedicated `/stats` Endpoint** | 2h | Create a fast, aggregated `/stats` endpoint for the landing page to replace the current `GET /tenants?limit=1000` workaround when the platform scales past 200 clubs. |
+
 ---
 
 ## 2. Scalability Recommendations
