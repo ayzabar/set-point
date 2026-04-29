@@ -89,7 +89,7 @@ export function useTenantCourts(id: string) {
 export interface AvailabilitySlot {
   startTime: string;
   endTime: string;
-  status: 'AVAILABLE' | 'PENDING' | 'CONFIRMED' | 'MAINTENANCE';
+  status: 'AVAILABLE' | 'PENDING' | 'CONFIRMED' | 'MAINTENANCE' | 'CANCELLED';
   price: number;
 }
 
@@ -112,6 +112,8 @@ interface LockPayload {
   court_id: string;
   date: string;
   start_time: string;
+  /** Slot length in minutes. Backend accepts 30, 60, 90, 120; defaults to 60 when omitted. */
+  duration_min?: number;
 }
 
 interface LockResponse {

@@ -15,6 +15,8 @@ type TenantView struct {
 	City               string
 	Rating             float64
 	ImageURL           string
+	Description        string
+	Phone              string
 	Latitude           *float64
 	Longitude          *float64
 	OpeningHour        int
@@ -70,6 +72,8 @@ func (s *TenantService) List(ctx context.Context, city string, page, limit int) 
 				City:               r.City,
 				Rating:             util.NumericToFloat(r.Rating),
 				ImageURL:           r.ImageUrl,
+				Description:        r.Description,
+				Phone:              r.Phone,
 				Latitude:           float8Ptr(r.Latitude),
 				Longitude:          float8Ptr(r.Longitude),
 				OpeningHour:        int(r.OpeningHour),
@@ -130,6 +134,8 @@ func (s *TenantService) GetByID(ctx context.Context, id pgtype.UUID) (TenantView
 		City:               r.City,
 		Rating:             util.NumericToFloat(r.Rating),
 		ImageURL:           r.ImageUrl,
+		Description:        r.Description,
+		Phone:              r.Phone,
 		Latitude:           float8Ptr(r.Latitude),
 		Longitude:          float8Ptr(r.Longitude),
 		OpeningHour:        int(r.OpeningHour),

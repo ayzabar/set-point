@@ -107,7 +107,12 @@ func ValidateBookingTime(date, startTime string, durationMin, openHour, closeHou
 		return ErrInvalidDate
 	}
 
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	// Compare against the UTC calendar date so the validation window matches
+	// `GetAvailability`, which always queries the day in UTC. Using
+	// `now.Location()` here would let a server in UTC+offset accept (or reject)
+	// a date that disagrees with the availability grid by ±1 day.
+	nowUTC := now.UTC()
+	today := time.Date(nowUTC.Year(), nowUTC.Month(), nowUTC.Day(), 0, 0, 0, 0, time.UTC)
 	if parsed.Before(today) {
 		return ErrDateNotFuture
 	}

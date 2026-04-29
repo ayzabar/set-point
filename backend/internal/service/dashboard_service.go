@@ -183,12 +183,22 @@ func (s *DashboardService) BlockCourt(ctx context.Context, tenantID, userID, cou
 		return "", fmt.Errorf("invalid date: %w", err)
 	}
 
-	var sH, sM, eH, eM int
-	fmt.Sscanf(startTime, "%d:%d", &sH, &sM)
-	fmt.Sscanf(endTime, "%d:%d", &eH, &eM)
+	if !hhmmPattern.MatchString(startTime) {
+		return "", fmt.Errorf("invalid start_time, expected HH:MM")
+	}
+	if !hhmmPattern.MatchString(endTime) {
+		return "", fmt.Errorf("invalid end_time, expected HH:MM")
+	}
+
+	sH, sM := parseTime(startTime)
+	eH, eM := parseTime(endTime)
 
 	startTS := time.Date(dateParsed.Year(), dateParsed.Month(), dateParsed.Day(), sH, sM, 0, 0, time.UTC)
 	endTS := time.Date(dateParsed.Year(), dateParsed.Month(), dateParsed.Day(), eH, eM, 0, 0, time.UTC)
+
+	if !endTS.After(startTS) {
+		return "", fmt.Errorf("end_time must be after start_time")
+	}
 
 	booking, err := s.queries.CreateMaintenanceBlock(ctx, repository.CreateMaintenanceBlockParams{
 		CourtID:   cid,

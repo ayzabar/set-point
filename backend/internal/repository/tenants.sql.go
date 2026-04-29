@@ -36,6 +36,7 @@ func (q *Queries) CountTenantsByCity(ctx context.Context, city string) (int64, e
 const getTenantByID = `-- name: GetTenantByID :one
 SELECT
     t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.description, t.phone,
     t.created_at, t.updated_at, t.latitude, t.longitude,
     t.opening_hour, t.closing_hour,
     COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
@@ -53,6 +54,8 @@ type GetTenantByIDRow struct {
 	City               string             `json:"city"`
 	Rating             pgtype.Numeric     `json:"rating"`
 	ImageUrl           string             `json:"image_url"`
+	Description        string             `json:"description"`
+	Phone              string             `json:"phone"`
 	CreatedAt          pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 	Latitude           pgtype.Float8      `json:"latitude"`
@@ -73,6 +76,8 @@ func (q *Queries) GetTenantByID(ctx context.Context, id pgtype.UUID) (GetTenantB
 		&i.City,
 		&i.Rating,
 		&i.ImageUrl,
+		&i.Description,
+		&i.Phone,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Latitude,
@@ -108,6 +113,7 @@ func (q *Queries) GetTenantHoursByCourt(ctx context.Context, id pgtype.UUID) (Ge
 const getTenantsByCity = `-- name: GetTenantsByCity :many
 SELECT
     t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.description, t.phone,
     t.created_at, t.updated_at, t.latitude, t.longitude,
     t.opening_hour, t.closing_hour,
     COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
@@ -133,6 +139,8 @@ type GetTenantsByCityRow struct {
 	City               string             `json:"city"`
 	Rating             pgtype.Numeric     `json:"rating"`
 	ImageUrl           string             `json:"image_url"`
+	Description        string             `json:"description"`
+	Phone              string             `json:"phone"`
 	CreatedAt          pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 	Latitude           pgtype.Float8      `json:"latitude"`
@@ -159,6 +167,8 @@ func (q *Queries) GetTenantsByCity(ctx context.Context, arg GetTenantsByCityPara
 			&i.City,
 			&i.Rating,
 			&i.ImageUrl,
+			&i.Description,
+			&i.Phone,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Latitude,
@@ -181,6 +191,7 @@ func (q *Queries) GetTenantsByCity(ctx context.Context, arg GetTenantsByCityPara
 const listTenants = `-- name: ListTenants :many
 SELECT
     t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.description, t.phone,
     t.created_at, t.updated_at, t.latitude, t.longitude,
     t.opening_hour, t.closing_hour,
     COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
@@ -204,6 +215,8 @@ type ListTenantsRow struct {
 	City               string             `json:"city"`
 	Rating             pgtype.Numeric     `json:"rating"`
 	ImageUrl           string             `json:"image_url"`
+	Description        string             `json:"description"`
+	Phone              string             `json:"phone"`
 	CreatedAt          pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 	Latitude           pgtype.Float8      `json:"latitude"`
@@ -230,6 +243,8 @@ func (q *Queries) ListTenants(ctx context.Context, arg ListTenantsParams) ([]Lis
 			&i.City,
 			&i.Rating,
 			&i.ImageUrl,
+			&i.Description,
+			&i.Phone,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Latitude,

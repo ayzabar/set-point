@@ -38,7 +38,7 @@ export interface Court {
   baseHourlyPrice: number;
 }
 
-export type BookingStatus = 'AVAILABLE' | 'PENDING' | 'CONFIRMED' | 'MAINTENANCE';
+export type BookingStatus = 'AVAILABLE' | 'PENDING' | 'CONFIRMED' | 'MAINTENANCE' | 'CANCELLED';
 
 export interface TimeSlot {
   id: string;

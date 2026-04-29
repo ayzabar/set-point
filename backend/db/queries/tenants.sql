@@ -1,6 +1,7 @@
 -- name: ListTenants :many
 SELECT
     t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.description, t.phone,
     t.created_at, t.updated_at, t.latitude, t.longitude,
     t.opening_hour, t.closing_hour,
     COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
@@ -17,6 +18,7 @@ SELECT COUNT(*)::BIGINT FROM tenants;
 -- name: GetTenantByID :one
 SELECT
     t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.description, t.phone,
     t.created_at, t.updated_at, t.latitude, t.longitude,
     t.opening_hour, t.closing_hour,
     COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,
@@ -29,6 +31,7 @@ GROUP BY t.id;
 -- name: GetTenantsByCity :many
 SELECT
     t.id, t.name, t.address, t.city, t.rating, t.image_url,
+    t.description, t.phone,
     t.created_at, t.updated_at, t.latitude, t.longitude,
     t.opening_hour, t.closing_hour,
     COALESCE(MIN(c.base_hourly_price), 0)::NUMERIC AS min_hourly_price,

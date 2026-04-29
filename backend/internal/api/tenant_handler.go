@@ -18,6 +18,8 @@ type tenantResponse struct {
 	City           string   `json:"city"`
 	Rating         float64  `json:"rating"`
 	ImageURL       string   `json:"imageUrl"`
+	Description    string   `json:"description,omitempty"`
+	Phone          string   `json:"phone,omitempty"`
 	Latitude       *float64 `json:"latitude,omitempty"`
 	Longitude      *float64 `json:"longitude,omitempty"`
 	SurfaceType    string   `json:"surfaceType,omitempty"`
@@ -34,6 +36,8 @@ func toTenantResponse(t service.TenantView) tenantResponse {
 		City:        t.City,
 		Rating:      t.Rating,
 		ImageURL:    t.ImageURL,
+		Description: t.Description,
+		Phone:       t.Phone,
 		Latitude:    t.Latitude,
 		Longitude:   t.Longitude,
 		SurfaceType: t.PrimarySurfaceType,

@@ -194,7 +194,7 @@ func main() {
 	// ── 2. Seed Demo Users ───────────────────────────────────────
 	// Password: "password123" hashed with bcrypt
 	// Pre-computed so we don't need to import golang.org/x/crypto here.
-	bcryptHash := "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"
+	bcryptHash := "$2a$10$EkhAT7m09ocudzm3VNEp8.Y5keHEqHQe87mo1AFTDrXX5M7tW1bii"
 
 	demoUsers := []struct {
 		Name  string
