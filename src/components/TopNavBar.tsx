@@ -1,8 +1,15 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { LoginModal } from './LoginModal';
-import { SignupModal } from './SignupModal';
 import { useAuthStore } from '../store/useAuthStore';
+
+// Lazy — keeps `react-hook-form` + `zod` (~50 kB combined) out of the
+// initial bundle. Modals only mount after the user clicks Login/Sign Up.
+const LoginModal = lazy(() =>
+  import('./LoginModal').then((m) => ({ default: m.LoginModal })),
+);
+const SignupModal = lazy(() =>
+  import('./SignupModal').then((m) => ({ default: m.SignupModal })),
+);
 
 interface TopNavBarProps {
   variant?: 'default' | 'checkout';
@@ -214,15 +221,27 @@ export function TopNavBar({ variant = 'default' }: TopNavBarProps) {
         </>
       )}
 
-      <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
-      <SignupModal
-        open={signupOpen}
-        onClose={() => setSignupOpen(false)}
-        onSwitchToLogin={() => {
-          setSignupOpen(false);
-          setLoginOpen(true);
-        }}
-      />
+      {/*
+        `null` fallback is intentional: the modals only render once
+        `loginOpen`/`signupOpen` is true, so by the time the chunk is needed
+        the user has already clicked. Brief flicker (if any) is preferable
+        to a permanent loading shell.
+      */}
+      <Suspense fallback={null}>
+        {loginOpen && (
+          <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
+        )}
+        {signupOpen && (
+          <SignupModal
+            open={signupOpen}
+            onClose={() => setSignupOpen(false)}
+            onSwitchToLogin={() => {
+              setSignupOpen(false);
+              setLoginOpen(true);
+            }}
+          />
+        )}
+      </Suspense>
     </>
   );
 }

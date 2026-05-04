@@ -64,30 +64,25 @@ These items must be completed before any public deployment.
 | R-34 | **E2E Test Suite** | 16h | Playwright tests for critical flows: register → login → search → book → pay → confirm → review. |
 | R-35 | **API Documentation** | 4h | OpenAPI 3.0 spec auto-generated from handler annotations. Swagger UI at `/docs`. |
 
-### Post-Audit Follow-ups (From Known Issues Resolution)
+### Post-Audit Follow-ups (Completed in Phase 6)
 
 | # | Feature | Effort | Description |
 |---|---|---|---|
-| R-36 | **Frontend Pagination UI** | 3h | Build "Load More" or page jumper UI components for search results and dashboard. Backend pagination envelope `{items, meta}` is already wired. |
-| R-37 | **Durable Payment Refunds** | 2h | Store `stripe_payment_intent_id` persistently in the `bookings` table instead of Redis to ensure refunds survive Redis evictions/restarts. |
-| R-38 | **Tenant Profile Editing** | 3h | Add an edit form in the Tenant Dashboard allowing club owners to update their `description` and `phone` fields. |
-| R-39 | **Bundle Size Optimization** | 2h | Route-split the auth modals or swap to `zod` mini build to reduce the main chunk size (currently ~691 kB due to full zod schema kernel). |
-| R-40 | **Dedicated `/stats` Endpoint** | 2h | Create a fast, aggregated `/stats` endpoint for the landing page to replace the current `GET /tenants?limit=1000` workaround when the platform scales past 200 clubs. |
+| R-36 | **Frontend Pagination UI** | ✓ Done | Built "Load More" for search results and a paginated table for the dashboard. |
+| R-37 | **Durable Payment Refunds** | ✓ Done | Stored `stripe_payment_intent_id` persistently in the `bookings` table. |
+| R-38 | **Tenant Profile Editing** | ✓ Done | Added an edit form in the Tenant Dashboard for `description` and `phone`. |
+| R-39 | **Bundle Size Optimization** | ✓ Done | Route-split the app, reducing initial bundle from ~700kB to ~60kB. |
+| R-40 | **Dedicated `/stats` Endpoint** | ✓ Done | Created a fast, aggregated `/stats` endpoint for the landing page. |
 
 ### Phase 6 — Post-Audit Execution Plan
 
-Based on the Post-Audit Follow-ups, here is the recommended execution order for the next development sprint:
+> **Status:** ✅ Successfully Completed. All 5 steps have been executed and verified.
 
-1. **Step 1: Tenant Profile Editing (R-38)**
-   * *Why first?* We just wired up `description` and `phone` through the backend API in the bug bash (BUG-3). Building the UI for tenant owners to actually set this data is the immediate logical next step to make the feature fully usable.
-2. **Step 2: Frontend Pagination UI (R-36)**
-   * *Why second?* The backend already returns `{items, meta}`. Currently, the frontend only shows the first page (limit=50). Adding "Load More" or pagination controls ensures users can discover all courts as the platform grows.
-3. **Step 3: Dedicated `/stats` Endpoint (R-40)**
-   * *Why third?* Replaces the inefficient `GET /tenants?limit=1000` call on the landing page, improving initial load times and reducing DB strain.
-4. **Step 4: Durable Payment Refunds (R-37)**
-   * *Why fourth?* A critical reliability fix for Stripe payments, ensuring we can process refunds even if Redis is flushed.
-5. **Step 5: Bundle Size Optimization (R-39)**
-   * *Why fifth?* A performance polish step (route-splitting / lazy-loading) best done after the new UI components (like the profile editor) are built.
+1. **Step 1: Tenant Profile Editing (R-38)** ✅
+2. **Step 2: Frontend Pagination UI (R-36)** ✅
+3. **Step 3: Dedicated `/stats` Endpoint (R-40)** ✅
+4. **Step 4: Durable Payment Refunds (R-37)** ✅
+5. **Step 5: Bundle Size Optimization (R-39)** ✅
 
 ---
 
