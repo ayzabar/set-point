@@ -1,4 +1,5 @@
 import { SearchResultCard } from '../../components/SearchResultCard';
+import { SearchResultCardSkeleton, Skeleton } from '../../components/Skeleton';
 import { Spinner } from '../../components/Spinner';
 import type { Tenant } from '../../types';
 import type { SurfaceFilter, SortOption } from '../SearchResults';
@@ -59,13 +60,15 @@ export function FilterSidebar({
         <h1 className="text-2xl font-bold tracking-tight text-on-surface mb-2">
           Tennis Courts{city ? ` in ${city}` : ''}
         </h1>
-        <p className="text-sm text-secondary font-medium uppercase tracking-wider">
-          {isLoading
-            ? 'Searching...'
-            : totalCount > tenants.length
-            ? `Showing ${tenants.length} of ${totalCount} Courts`
-            : `${tenants.length} Courts Found`}
-        </p>
+        {isLoading ? (
+          <Skeleton variant="text" className="w-40 h-3" />
+        ) : (
+          <p className="text-sm text-secondary font-medium uppercase tracking-wider">
+            {totalCount > tenants.length
+              ? `Showing ${tenants.length} of ${totalCount} Courts`
+              : `${tenants.length} Courts Found`}
+          </p>
+        )}
       </div>
 
       {/* Filters */}
@@ -157,9 +160,10 @@ export function FilterSidebar({
 
         {/* Result Cards */}
         <div className="pt-4 space-y-4">
-          {isLoading && (
-            <p className="text-center text-secondary py-8">Loading...</p>
-          )}
+          {isLoading &&
+            Array.from({ length: 4 }).map((_, i) => (
+              <SearchResultCardSkeleton key={`skeleton-${i}`} />
+            ))}
           {tenants.map((t) => (
             <SearchResultCard
               key={t.id}

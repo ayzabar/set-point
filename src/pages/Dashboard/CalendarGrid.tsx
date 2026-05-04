@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTenantBookings, type TenantBooking } from '../../api/hooks';
+import { Skeleton } from '../../components/Skeleton';
 
 type EventType = 'match' | 'maintenance' | 'training';
 
@@ -121,7 +122,23 @@ export function CalendarGrid() {
       </div>
 
       {isLoading ? (
-        <div className="p-12 text-center text-secondary">Loading schedule...</div>
+        <div className="p-8 space-y-3">
+          {/* 3 placeholder court columns × 5 placeholder hour rows */}
+          <div className="grid grid-cols-[80px_repeat(3,_1fr)] gap-2">
+            <Skeleton variant="text" className="h-3" />
+            <Skeleton variant="text" className="h-3" />
+            <Skeleton variant="text" className="h-3" />
+            <Skeleton variant="text" className="h-3" />
+          </div>
+          {Array.from({ length: 5 }).map((_, row) => (
+            <div key={row} className="grid grid-cols-[80px_repeat(3,_1fr)] gap-2 h-20">
+              <Skeleton className="h-full" />
+              <Skeleton className="h-full" />
+              <Skeleton className="h-full" />
+              <Skeleton className="h-full" />
+            </div>
+          ))}
+        </div>
       ) : courts.length === 0 ? (
         <div className="p-12 text-center text-secondary">No bookings found for this period.</div>
       ) : (

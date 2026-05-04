@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useOwnCourts, useDeleteCourt } from '../../api/hooks';
 import { CourtModal } from './CourtModal';
+import { CourtCardSkeleton } from '../../components/Skeleton';
 import type { Court } from '../../types';
 
 /** Surface-type color map — earth tone for clay, green for grass, etc. */
@@ -67,7 +68,11 @@ export function CourtsManagement() {
       {/* Court Grid */}
       <section className="px-12 py-8">
         {isLoading ? (
-          <p className="text-center text-secondary py-16">Loading courts...</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <CourtCardSkeleton key={i} />
+            ))}
+          </div>
         ) : !courts || courts.length === 0 ? (
           <div className="text-center py-24 bg-surface-container-lowest rounded-3xl shadow-sm">
             <span className="material-symbols-outlined text-6xl text-outline-variant mb-4 block">

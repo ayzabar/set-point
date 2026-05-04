@@ -30,12 +30,23 @@ These items must be completed before any public deployment.
 |---|---|---|---|
 | R-11 | **Booking Cancellation & Refunds** | 8h | New `CANCELLED` booking status. `POST /bookings/{id}/cancel` endpoint. Stripe refund integration. Cancellation policy (e.g., free cancellation 24h before). |
 | R-12 | **SMS Authentication (OTP)** | 12h | Replace or supplement email/password login with SMS-based OTP via Twilio or Vonage. Phone number is already collected during registration. Flow: enter phone → receive 6-digit code → verify → issue JWT. |
-| R-13 | **Geo-Location Sorting** | 4h | Integrate the existing `useGeolocation` hook with search results. Sort tenants by Haversine distance from user's position. Add a "Near Me" toggle/button on the search page. Backend: add `?lat=&lng=&radius=` query params to `GET /tenants`. |
+| R-13 | **Geo-Location Sorting** | ✓ Done | Haversine distance and `useGeolocation` sorting implemented natively in frontend `SearchResults`. |
 | R-14 | **Real Gallery Images** | 4h | Replace hardcoded `GalleryBento` images with dynamic images from S3. Add `tenant_images` table or use the existing upload endpoint to associate multiple images per tenant. |
 | R-15 | **Tenant Onboarding Flow** | 8h | Multi-step wizard for new club owners: create tenant → upload images → add courts → set pricing. Replace the current "register as TENANT" raw API call. |
 | R-16 | **Email Notifications** | 6h | Transactional emails via SendGrid/Resend: booking confirmation, booking reminder (1h before), cancellation confirmation, welcome email. |
-| R-17 | **Mobile Navigation** | 2h | Add hamburger menu for mobile viewport. Currently, nav links are hidden on mobile. |
-| R-18 | **Skeleton Loading States** | 3h | Replace "Loading..." text with shimmer skeleton UI on ClubDetail, SearchResults, and Dashboard pages. |
+| R-17 | **Mobile Navigation** | ✓ Done | Drawer component and responsive layout built during initial bundle optimizations. |
+| R-18 | **Skeleton Loading States** | ✓ Done | Replaced text loaders with premium shimmering skeleton components across the app. |
+
+#### Phase 2 Execution Plan
+
+Here is the updated structured execution plan to safely roll out the Core Features:
+
+1. **Step 1: The UX Polish (R-17 & R-18)** ✅ Successfully Completed.
+2. **Step 2: Geo-Location Sorting (R-13)** ✅ Successfully Completed in Phase 1 frontend build.
+3. **Step 3: Booking Cancellation & Refunds (R-11)** ✅ Successfully Completed.
+4. **Step 4: Dynamic Gallery Images (R-14)** — S3/R2 image uploading for courts instead of hardcoded assets.
+5. **Step 5: Tenant Onboarding Wizard (R-15)** — A multi-step form for new club owners to join the platform.
+6. **Step 6: Notifications (R-12 & R-16)** — Twilio SMS Auth and SendGrid Email receipts.
 
 ### Phase 3 — Growth Features (P2)
 

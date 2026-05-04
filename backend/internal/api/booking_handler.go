@@ -101,7 +101,7 @@ func (h *BookingHandler) Cancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := h.svc.CancelBooking(r.Context(), claims.Subject, bookingID)
+	result, err := h.svc.CancelBooking(r.Context(), claims.Subject, claims.TenantID, bookingID)
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrBookingNotFound):

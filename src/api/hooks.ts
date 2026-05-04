@@ -330,6 +330,35 @@ export function useDeleteCourt() {
 
 // ── Image Upload Hook ──────────────────────────────────────
 
+// ── Booking cancellation ────────────────────────────────────
+
+export interface CancelBookingResult {
+  booking_id: string;
+  refunded: boolean;
+}
+
+/**
+ * POST /bookings/:id/cancel — flip a confirmed booking to CANCELLED and
+ * trigger a best-effort Stripe refund (handled server-side).
+ *
+ * Invalidates both the user-side and tenant-side booking caches so the
+ * row updates immediately wherever it's rendered.
+ */
+export function useCancelBooking() {
+  const queryClient = useQueryClient();
+
+  return useMutation<CancelBookingResult, Error, string>({
+    mutationFn: async (bookingId: string) => {
+      const { data } = await client.post(`/bookings/${bookingId}/cancel`);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['tenant-bookings'] });
+    },
+  });
+}
+
 // ── Tenant Profile (description / phone) ────────────────────
 
 export interface UpdateTenantProfilePayload {

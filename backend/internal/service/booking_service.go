@@ -402,7 +402,7 @@ func (s *BookingService) ConfirmBookingFromWebhook(ctx context.Context, eventID,
 // lock for that slot, and best-effort issues a Stripe refund using the
 // PaymentIntent ID persisted on the booking row (R-37). Only the booking
 // owner may cancel.
-func (s *BookingService) CancelBooking(ctx context.Context, userID, bookingID string) (*CancelResult, error) {
+func (s *BookingService) CancelBooking(ctx context.Context, userID, tenantID, bookingID string) (*CancelResult, error) {
 	uid, err := util.ParseUUID(userID)
 	if err != nil {
 		return nil, fmt.Errorf("invalid user ID: %w", err)
@@ -421,7 +421,24 @@ func (s *BookingService) CancelBooking(ctx context.Context, userID, bookingID st
 	}
 
 	if booking.UserID != uid {
-		return nil, ErrBookingNotOwner
+		// Owner check — fall through to a tenant authorization path
+		var isTenantAdmin bool
+		if tenantID != "" {
+			tID, err := util.ParseUUID(tenantID)
+			if err == nil {
+				_, err = s.queries.VerifyCourtOwnership(ctx, repository.VerifyCourtOwnershipParams{
+					ID:       booking.CourtID,
+					TenantID: tID,
+				})
+				if err == nil {
+					isTenantAdmin = true
+				}
+			}
+		}
+
+		if !isTenantAdmin {
+			return nil, ErrBookingNotOwner
+		}
 	}
 
 	if booking.Status != repository.BookingStatusCONFIRMED {

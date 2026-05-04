@@ -1,3 +1,5 @@
+import { useCancelBooking } from '../../api/hooks';
+import { Spinner } from '../../components/Spinner';
 import type { UserBooking } from '../../types';
 
 interface BookingHistoryCardProps {
@@ -11,6 +13,9 @@ const statusBadge: Record<UserBooking['status'], { bg: string; text: string; lab
   CANCELLED: { bg: 'bg-error-container', text: 'text-on-error-container', label: 'Cancelled' },
 };
 
+const CANCEL_PROMPT =
+  'Are you sure you want to cancel this booking? A refund will be issued to your original payment method.';
+
 function formatDateTime(iso: string): { date: string; time: string } {
   const d = new Date(iso);
   const date = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -23,6 +28,21 @@ export function BookingHistoryCard({ booking, onReview }: BookingHistoryCardProp
   const start = formatDateTime(booking.startTime);
   const end = formatDateTime(booking.endTime);
   const showReviewBtn = booking.status === 'COMPLETED' && !booking.hasReviewed;
+  const showCancelBtn = booking.status === 'UPCOMING';
+
+  const cancelBooking = useCancelBooking();
+
+  const handleCancel = () => {
+    if (!window.confirm(CANCEL_PROMPT)) return;
+    cancelBooking.mutate(booking.id, {
+      onError: (err) => {
+        const msg =
+          (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+          'Could not cancel this booking. Please try again.';
+        window.alert(msg);
+      },
+    });
+  };
 
   return (
     <div className="bg-surface-container-lowest rounded-2xl p-6 sunlight-shadow">
@@ -58,7 +78,7 @@ export function BookingHistoryCard({ booking, onReview }: BookingHistoryCardProp
           </div>
         </div>
 
-        {/* Right: review action or reviewed check */}
+        {/* Right: actions */}
         <div className="flex-shrink-0 flex flex-col items-end gap-2">
           {showReviewBtn && (
             <button
@@ -84,6 +104,18 @@ export function BookingHistoryCard({ booking, onReview }: BookingHistoryCardProp
               </span>
               Reviewed
             </span>
+          )}
+          {showCancelBtn && (
+            <button
+              onClick={handleCancel}
+              disabled={cancelBooking.isPending}
+              className="border border-error/50 text-error px-4 py-2 rounded-lg text-xs font-bold tracking-tight hover:bg-error/5 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+            >
+              {cancelBooking.isPending ? <Spinner /> : (
+                <span className="material-symbols-outlined text-sm">close</span>
+              )}
+              {cancelBooking.isPending ? 'Cancelling…' : 'Cancel Booking'}
+            </button>
           )}
         </div>
       </div>

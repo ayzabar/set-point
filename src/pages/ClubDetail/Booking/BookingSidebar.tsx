@@ -7,6 +7,7 @@ import { CheckoutSummary } from './CheckoutSummary';
 import { useBookingStore } from '../../../store/useBookingStore';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { useTenantCourts, useTenantInfo, useCourtAvailability, useLockSlot } from '../../../api/hooks';
+import { TimeSlotGridSkeleton } from '../../../components/Skeleton';
 import type { TimeSlot } from '../../../types';
 
 // ── Helpers ─────────────────────────────────────────────────
@@ -170,7 +171,7 @@ export function BookingSidebar() {
       )}
 
       {slotsLoading ? (
-        <p className="text-center text-secondary py-8">Loading slots...</p>
+        <TimeSlotGridSkeleton count={14} />
       ) : currentSlots.length > 0 ? (
         <TimeSlotGrid
           slots={currentSlots}

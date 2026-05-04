@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useClubReviews } from '../../api/hooks';
+import { ReviewCardSkeleton, Skeleton } from '../../components/Skeleton';
 import type { Review } from '../../types';
 
 const INITIAL_VISIBLE = 3;
@@ -100,7 +101,19 @@ export function ClubReviews({ tenantId }: ClubReviewsProps) {
 
   if (isLoading) {
     return (
-      <div className="py-8 text-center text-secondary text-sm">Loading reviews...</div>
+      <section>
+        <div className="flex items-center justify-between mb-6">
+          <div className="space-y-2">
+            <Skeleton variant="text" className="w-24 h-5" />
+            <Skeleton variant="text" className="w-40" />
+          </div>
+        </div>
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <ReviewCardSkeleton key={i} />
+          ))}
+        </div>
+      </section>
     );
   }
 

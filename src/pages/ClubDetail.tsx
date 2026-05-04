@@ -8,38 +8,57 @@ import { NoticeBox } from './ClubDetail/NoticeBox';
 import { BookingSidebar } from './ClubDetail/Booking/BookingSidebar';
 import { ClubReviews } from './ClubDetail/ClubReviews';
 import { useTenantInfo, useTenantCourts } from '../api/hooks';
+import { Skeleton } from '../components/Skeleton';
 
 function ClubDetailSkeleton() {
-  const shimmer =
-    'animate-pulse bg-gradient-to-r from-surface-container via-surface-container-high to-surface-container';
-
   return (
     <div className="bg-surface text-on-surface min-h-screen">
       <TopNavBar />
       <main className="pt-28 pb-20 max-w-7xl mx-auto px-8">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-12">
           <section className="space-y-8">
-            {/* Identity row */}
+            {/* Identity */}
             <div className="space-y-3">
-              <div className={`h-8 w-2/3 rounded-lg ${shimmer}`} />
-              <div className={`h-4 w-1/2 rounded ${shimmer}`} />
+              <Skeleton className="h-8 w-2/3" />
+              <Skeleton className="h-4 w-1/2" />
             </div>
 
-            {/* Gallery */}
+            {/* Bento gallery */}
             <div className="grid grid-cols-4 grid-rows-2 gap-4 h-[500px]">
-              <div className={`col-span-3 row-span-2 rounded-xl ${shimmer}`} />
-              <div className={`col-span-1 row-span-1 rounded-xl ${shimmer}`} />
-              <div className={`col-span-1 row-span-1 rounded-xl ${shimmer}`} />
+              <Skeleton className="col-span-3 row-span-2 h-full" />
+              <Skeleton className="col-span-1 row-span-1 h-full" />
+              <Skeleton className="col-span-1 row-span-1 h-full" />
             </div>
 
-            {/* Body sections */}
-            <div className={`h-32 rounded-xl ${shimmer}`} />
-            <div className={`h-24 rounded-xl ${shimmer}`} />
-            <div className={`h-48 rounded-xl ${shimmer}`} />
+            {/* Facilities */}
+            <div className="space-y-3">
+              <Skeleton variant="text" className="w-32 h-4" />
+              <div className="grid grid-cols-2 gap-3">
+                <Skeleton className="h-16" />
+                <Skeleton className="h-16" />
+                <Skeleton className="h-16" />
+                <Skeleton className="h-16" />
+              </div>
+            </div>
+
+            {/* About */}
+            <div className="bg-surface-container-low border-l-4 border-outline-variant/40 p-6 rounded-r-xl space-y-3">
+              <Skeleton variant="text" className="w-40 h-4" />
+              <Skeleton variant="text" className="w-full" />
+              <Skeleton variant="text" className="w-5/6" />
+              <Skeleton variant="text" className="w-3/4" />
+            </div>
+
+            {/* Reviews */}
+            <div className="space-y-4">
+              <Skeleton variant="text" className="w-24 h-5" />
+              <Skeleton className="h-32" />
+              <Skeleton className="h-32" />
+            </div>
           </section>
 
           <aside>
-            <div className={`h-[600px] rounded-xl ${shimmer}`} />
+            <Skeleton className="h-[600px] w-full" />
           </aside>
         </div>
       </main>
