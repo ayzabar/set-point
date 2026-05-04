@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { TopNavBar } from '../components/TopNavBar';
 import { Footer } from '../components/Footer';
@@ -16,14 +16,50 @@ export default function SearchResults() {
   const [searchParams] = useSearchParams();
   const city = searchParams.get('city') || undefined;
 
-  const { data: rawTenants, isLoading } = useSearchTenants(city);
+  const [page, setPage] = useState(1);
+  const [accumulated, setAccumulated] = useState<Tenant[]>([]);
+
+  const { data: pageData, isLoading, isFetching } = useSearchTenants(city, page);
   const { position, loading: geoLoading, error: geoError } = useGeolocation();
 
   const [surfaceType, setSurfaceType] = useState<SurfaceFilter>('All');
   const [priceRange, setPriceRange] = useState(1000);
   const [sortBy, setSortBy] = useState<SortOption>('default');
 
-  const tenants = useMemo<Tenant[]>(() => rawTenants ?? [], [rawTenants]);
+  // Reset accumulator when the city filter changes — fresh search, page 1.
+  useEffect(() => {
+    setPage(1);
+    setAccumulated([]);
+  }, [city]);
+
+  // Merge each new page into the accumulator. Dedupe by id in case the
+  // server happens to return overlapping rows on a re-fetch.
+  useEffect(() => {
+    if (!pageData?.items) return;
+    setAccumulated((prev) => {
+      // Page 1 is treated as a reset (covers refetches/staleness).
+      const base = pageData.meta.page === 1 ? [] : prev;
+      const seen = new Set(base.map((t) => t.id));
+      const next = [...base];
+      for (const t of pageData.items) {
+        if (!seen.has(t.id)) {
+          seen.add(t.id);
+          next.push(t);
+        }
+      }
+      return next;
+    });
+  }, [pageData]);
+
+  const tenants = accumulated;
+  const totalCount = pageData?.meta.total ?? tenants.length;
+  const hasNext = pageData?.meta.hasNext ?? false;
+  const isLoadingMore = isFetching && page > 1;
+
+  const handleLoadMore = useCallback(() => {
+    if (!hasNext || isFetching) return;
+    setPage((p) => p + 1);
+  }, [hasNext, isFetching]);
 
   /** Stable distance calculator. Falls back to deterministic mock coords for
    *  legacy rows without lat/lng (handled by getTenantCoords). */
@@ -83,7 +119,7 @@ export default function SearchResults() {
         <FilterSidebar
           city={city}
           tenants={filteredTenants}
-          isLoading={isLoading}
+          isLoading={isLoading && tenants.length === 0}
           surfaceType={surfaceType}
           onSurfaceTypeChange={setSurfaceType}
           priceRange={priceRange}
@@ -94,6 +130,10 @@ export default function SearchResults() {
           geoError={geoError}
           hasPosition={!!position}
           distanceMap={distanceMap}
+          totalCount={totalCount}
+          hasNext={hasNext}
+          isLoadingMore={isLoadingMore}
+          onLoadMore={handleLoadMore}
         />
         <ResultMap tenants={filteredTenants} />
       </main>

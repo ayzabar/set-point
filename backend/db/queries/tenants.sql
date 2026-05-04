@@ -46,6 +46,13 @@ LIMIT $2 OFFSET $3;
 -- name: CountTenantsByCity :one
 SELECT COUNT(*)::BIGINT FROM tenants WHERE city = $1;
 
+-- name: GetPlatformStats :one
+SELECT
+    COUNT(*)::BIGINT                    AS total_clubs,
+    COUNT(DISTINCT city)::BIGINT        AS total_cities,
+    COALESCE(AVG(rating), 0)::NUMERIC   AS avg_rating
+FROM tenants;
+
 -- name: GetTenantHoursByCourt :one
 SELECT t.id AS tenant_id, t.opening_hour, t.closing_hour
 FROM tenants t
@@ -55,6 +62,13 @@ WHERE c.id = $1;
 -- name: UpdateTenantImageURL :exec
 UPDATE tenants
 SET image_url = $2, updated_at = now()
+WHERE id = $1;
+
+-- name: UpdateTenantProfile :exec
+UPDATE tenants
+SET description = $2,
+    phone       = $3,
+    updated_at  = now()
 WHERE id = $1;
 
 -- name: RecalcTenantRating :exec

@@ -358,6 +358,11 @@ func (s *BookingService) ConfirmBookingFromWebhook(ctx context.Context, eventID,
 
 	priceInt := new(big.Int).SetInt64(int64(math.Round(finalPrice * 100)))
 
+	piColumn := pgtype.Text{}
+	if paymentIntentID != "" {
+		piColumn = pgtype.Text{String: paymentIntentID, Valid: true}
+	}
+
 	booking, err := qtx.CreateBooking(ctx, repository.CreateBookingParams{
 		CourtID:   courtUUID,
 		UserID:    userUUID,
@@ -368,7 +373,8 @@ func (s *BookingService) ConfirmBookingFromWebhook(ctx context.Context, eventID,
 			Exp:   -2,
 			Valid: true,
 		},
-		Status: repository.BookingStatusCONFIRMED,
+		Status:                repository.BookingStatusCONFIRMED,
+		StripePaymentIntentID: piColumn,
 	})
 	if err != nil {
 		// Treat duplicate-key violation as already-confirmed so Stripe gets a 2xx.
@@ -384,15 +390,8 @@ func (s *BookingService) ConfirmBookingFromWebhook(ctx context.Context, eventID,
 		return "", fmt.Errorf("commit tx: %w", err)
 	}
 
-	// Persist the Stripe PaymentIntent → booking mapping so cancellations
-	// can later find which charge to refund.
-	if paymentIntentID != "" {
-		_ = s.rdb.Set(ctx,
-			"booking:payment_intent:"+util.UUIDToString(booking.ID),
-			paymentIntentID,
-			0, // no expiry — owned for the booking lifetime
-		).Err()
-	}
+	// PI is now persisted on the booking row itself (R-37) — no Redis write
+	// needed. Refunds at cancel time read from `bookings.stripe_payment_intent_id`.
 
 	s.rdb.Del(ctx, lockKey(courtID, date, startTime))
 
@@ -400,8 +399,9 @@ func (s *BookingService) ConfirmBookingFromWebhook(ctx context.Context, eventID,
 }
 
 // CancelBooking marks a CONFIRMED booking as CANCELLED, releases any Redis
-// lock for that slot, and best-effort issues a Stripe refund if the payment
-// intent ID is on hand. Only the booking owner may cancel.
+// lock for that slot, and best-effort issues a Stripe refund using the
+// PaymentIntent ID persisted on the booking row (R-37). Only the booking
+// owner may cancel.
 func (s *BookingService) CancelBooking(ctx context.Context, userID, bookingID string) (*CancelResult, error) {
 	uid, err := util.ParseUUID(userID)
 	if err != nil {
@@ -448,17 +448,14 @@ func (s *BookingService) CancelBooking(ctx context.Context, userID, bookingID st
 	}
 
 	// Best-effort Stripe refund. Skipped silently if Stripe key is unset
-	// (sandbox/dev) or no payment-intent mapping was stored.
+	// (sandbox/dev) or the booking has no PaymentIntent on file (e.g. legacy
+	// rows created before column 010).
 	refunded := false
-	if stripe.Key != "" {
-		piKey := "booking:payment_intent:" + util.UUIDToString(updated.ID)
-		if pi, err := s.rdb.Get(ctx, piKey).Result(); err == nil && pi != "" {
-			if _, refErr := refund.New(&stripe.RefundParams{
-				PaymentIntent: stripe.String(pi),
-			}); refErr == nil {
-				refunded = true
-				s.rdb.Del(ctx, piKey)
-			}
+	if stripe.Key != "" && updated.StripePaymentIntentID.Valid && updated.StripePaymentIntentID.String != "" {
+		if _, refErr := refund.New(&stripe.RefundParams{
+			PaymentIntent: stripe.String(updated.StripePaymentIntentID.String),
+		}); refErr == nil {
+			refunded = true
 		}
 	}
 

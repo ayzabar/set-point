@@ -56,7 +56,7 @@ func (q *Queries) DeleteReview(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getBookingByID = `-- name: GetBookingByID :one
-SELECT id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at FROM bookings WHERE id = $1
+SELECT id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at, stripe_payment_intent_id FROM bookings WHERE id = $1
 `
 
 func (q *Queries) GetBookingByID(ctx context.Context, id pgtype.UUID) (Booking, error) {
@@ -72,6 +72,7 @@ func (q *Queries) GetBookingByID(ctx context.Context, id pgtype.UUID) (Booking, 
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.StripePaymentIntentID,
 	)
 	return i, err
 }

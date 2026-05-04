@@ -74,6 +74,21 @@ These items must be completed before any public deployment.
 | R-39 | **Bundle Size Optimization** | 2h | Route-split the auth modals or swap to `zod` mini build to reduce the main chunk size (currently ~691 kB due to full zod schema kernel). |
 | R-40 | **Dedicated `/stats` Endpoint** | 2h | Create a fast, aggregated `/stats` endpoint for the landing page to replace the current `GET /tenants?limit=1000` workaround when the platform scales past 200 clubs. |
 
+### Phase 6 — Post-Audit Execution Plan
+
+Based on the Post-Audit Follow-ups, here is the recommended execution order for the next development sprint:
+
+1. **Step 1: Tenant Profile Editing (R-38)**
+   * *Why first?* We just wired up `description` and `phone` through the backend API in the bug bash (BUG-3). Building the UI for tenant owners to actually set this data is the immediate logical next step to make the feature fully usable.
+2. **Step 2: Frontend Pagination UI (R-36)**
+   * *Why second?* The backend already returns `{items, meta}`. Currently, the frontend only shows the first page (limit=50). Adding "Load More" or pagination controls ensures users can discover all courts as the platform grows.
+3. **Step 3: Dedicated `/stats` Endpoint (R-40)**
+   * *Why third?* Replaces the inefficient `GET /tenants?limit=1000` call on the landing page, improving initial load times and reducing DB strain.
+4. **Step 4: Durable Payment Refunds (R-37)**
+   * *Why fourth?* A critical reliability fix for Stripe payments, ensuring we can process refunds even if Redis is flushed.
+5. **Step 5: Bundle Size Optimization (R-39)**
+   * *Why fifth?* A performance polish step (route-splitting / lazy-loading) best done after the new UI components (like the profile editor) are built.
+
 ---
 
 ## 2. Scalability Recommendations

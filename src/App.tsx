@@ -8,6 +8,7 @@ import Profile from './pages/Profile';
 import ClubOwnerDashboard from './pages/ClubOwnerDashboard';
 import { Overview } from './pages/Dashboard/Overview';
 import { CourtsManagement } from './pages/Dashboard/CourtsManagement';
+import { Settings } from './pages/Dashboard/Settings';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import NotFound from './pages/NotFound';
@@ -61,6 +62,7 @@ function App() {
             <Route index element={<Navigate to="overview" replace />} />
             <Route path="overview" element={<Overview />} />
             <Route path="courts" element={<CourtsManagement />} />
+            <Route path="settings" element={<Settings />} />
           </Route>
 
           {/* Catch-all 404 — must be last */}

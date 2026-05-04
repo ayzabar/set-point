@@ -25,7 +25,7 @@ export interface Paginated<T> {
 /**
  * Tolerantly read a list response. Returns the array of items whether the
  * server replied with the new `{items, meta}` envelope or the legacy bare
- * array — keeps us from breaking if either side rolls back independently.
+ * array. Used by `useFeaturedClubs` which only needs the items, not the meta.
  */
 function unwrapPage<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];
@@ -36,16 +36,70 @@ function unwrapPage<T>(data: unknown): T[] {
   return [];
 }
 
+/**
+ * Read a list response into the full pagination envelope. Tolerates legacy
+ * bare-array responses by synthesising a single-page meta block.
+ */
+function unwrapPagedEnvelope<T>(data: unknown, page: number, limit: number): Paginated<T> {
+  if (Array.isArray(data)) {
+    return {
+      items: data as T[],
+      meta: { page: 1, limit: data.length, total: data.length, hasNext: false },
+    };
+  }
+  if (data && typeof data === 'object' && 'items' in data) {
+    const d = data as { items?: unknown; meta?: Partial<PageMeta> };
+    const items = Array.isArray(d.items) ? (d.items as T[]) : [];
+    return {
+      items,
+      meta: {
+        page: d.meta?.page ?? page,
+        limit: d.meta?.limit ?? limit,
+        total: d.meta?.total ?? items.length,
+        hasNext: d.meta?.hasNext ?? false,
+      },
+    };
+  }
+  return { items: [], meta: { page, limit, total: 0, hasNext: false } };
+}
+
 // ── Search & Tenant Hooks ───────────────────────────────────
 
-export function useSearchTenants(city?: string) {
-  return useQuery<Tenant[]>({
-    queryKey: ['tenants', city ?? ''],
+const DEFAULT_PAGE_SIZE = 50;
+
+export function useSearchTenants(city?: string, page: number = 1, limit: number = DEFAULT_PAGE_SIZE) {
+  return useQuery<Paginated<Tenant>>({
+    queryKey: ['tenants', city ?? '', page, limit],
     queryFn: async () => {
-      const params = city ? { city } : {};
+      const params: Record<string, string | number> = { page, limit };
+      if (city) params.city = city;
       const { data } = await client.get('/tenants', { params });
-      return unwrapPage<Tenant>(data);
+      return unwrapPagedEnvelope<Tenant>(data, page, limit);
     },
+    placeholderData: (prev) => prev, // keep previous page visible while next loads
+  });
+}
+
+export interface PlatformStats {
+  total_clubs: number;
+  total_cities: number;
+  avg_rating: number;
+}
+
+/**
+ * Aggregated platform-wide stats for the landing page. Backed by a single
+ * SQL aggregate query — much cheaper than fetching every tenant just to
+ * count them client-side. Cached for 10 min so navigating between pages
+ * doesn't re-hit the endpoint.
+ */
+export function usePlatformStats() {
+  return useQuery<PlatformStats>({
+    queryKey: ['platform-stats'],
+    queryFn: async () => {
+      const { data } = await client.get('/platform/stats');
+      return data;
+    },
+    staleTime: 1000 * 60 * 10,
   });
 }
 
@@ -164,14 +218,20 @@ export interface TenantBooking {
   user_name: string;
 }
 
-export function useTenantBookings(status?: string) {
-  return useQuery<TenantBooking[]>({
-    queryKey: ['tenant-bookings', status ?? ''],
+export function useTenantBookings(
+  status?: string,
+  page: number = 1,
+  limit: number = DEFAULT_PAGE_SIZE,
+) {
+  return useQuery<Paginated<TenantBooking>>({
+    queryKey: ['tenant-bookings', status ?? '', page, limit],
     queryFn: async () => {
-      const params = status ? { status } : {};
+      const params: Record<string, string | number> = { page, limit };
+      if (status) params.status = status;
       const { data } = await client.get('/tenant/bookings', { params });
-      return unwrapPage<TenantBooking>(data);
+      return unwrapPagedEnvelope<TenantBooking>(data, page, limit);
     },
+    placeholderData: (prev) => prev,
   });
 }
 
@@ -269,6 +329,32 @@ export function useDeleteCourt() {
 }
 
 // ── Image Upload Hook ──────────────────────────────────────
+
+// ── Tenant Profile (description / phone) ────────────────────
+
+export interface UpdateTenantProfilePayload {
+  description: string;
+  phone: string;
+}
+
+/** PUT /tenant/profile — update the authenticated tenant's marketing fields. */
+export function useUpdateTenantProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation<UpdateTenantProfilePayload, Error, UpdateTenantProfilePayload>({
+    mutationFn: async (payload) => {
+      const { data } = await client.put('/tenant/profile', payload);
+      return data;
+    },
+    onSuccess: () => {
+      // The Club Detail page caches per-tenant info under ['tenant', id];
+      // also nuke the search list cache so the next browse reflects updates.
+      queryClient.invalidateQueries({ queryKey: ['tenant'] });
+      queryClient.invalidateQueries({ queryKey: ['tenants'] });
+      queryClient.invalidateQueries({ queryKey: ['featured-clubs'] });
+    },
+  });
+}
 
 export function useUploadClubImage() {
   const queryClient = useQueryClient();

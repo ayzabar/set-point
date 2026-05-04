@@ -63,7 +63,8 @@ function mapBookingToEvent(b: TenantBooking): CourtEvent {
 const TIME_SLOTS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
 
 export function CalendarGrid() {
-  const { data: bookings, isLoading } = useTenantBookings();
+  const { data, isLoading } = useTenantBookings();
+  const bookings = data?.items;
 
   const { courts, events, activeSlots } = useMemo(() => {
     if (!bookings || bookings.length === 0) {

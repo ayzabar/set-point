@@ -4,7 +4,7 @@ const navItems = [
   { icon: 'dashboard', label: 'Overview', to: '/admin/overview', filled: true },
   { icon: 'sports_tennis', label: 'Courts', to: '/admin/courts' },
   { icon: 'calendar_today', label: 'Bookings', to: '/admin/overview' },
-  { icon: 'settings', label: 'Settings', to: '/admin/overview' },
+  { icon: 'settings', label: 'Settings', to: '/admin/settings' },
 ];
 
 export function SideNavBar() {

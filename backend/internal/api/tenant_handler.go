@@ -1,10 +1,14 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 	"strconv"
+	"strings"
 
+	"github.com/SetPointSaaS/backend/internal/middleware"
 	"github.com/SetPointSaaS/backend/internal/service"
 	"github.com/SetPointSaaS/backend/internal/util"
 	"github.com/go-chi/chi/v5"
@@ -80,6 +84,17 @@ func (h *TenantHandler) List(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// GET /api/v1/platform/stats
+// Returns aggregated platform-wide stats for the landing page. Public.
+func (h *TenantHandler) PlatformStats(w http.ResponseWriter, r *http.Request) {
+	stats, err := h.svc.GetPlatformStats(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to fetch platform stats")
+		return
+	}
+	writeJSON(w, http.StatusOK, stats)
+}
+
 // GET /api/v1/tenants/{tenantID}
 func (h *TenantHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "tenantID")
@@ -108,4 +123,72 @@ func readPageParams(r *http.Request) (int, int) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	return page, limit
+}
+
+// Permissive phone format: digits, spaces, + - ( ). Mirrors the frontend
+// regex — strict enough to reject obviously bad input, loose enough not to
+// trip up international formats.
+var phonePattern = regexp.MustCompile(`^[+0-9 ()\-]+$`)
+
+const (
+	maxDescriptionLen = 2000
+	maxPhoneLen       = 32
+)
+
+type updateTenantProfileRequest struct {
+	Description string `json:"description"`
+	Phone       string `json:"phone"`
+}
+
+// PUT /api/v1/tenant/profile
+// Lets a TENANT or ADMIN update their own club's marketing description and
+// public contact phone. Tenant scope is taken from the JWT claims, never
+// from the request body.
+func (h *TenantHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
+	claims := middleware.GetClaims(r.Context())
+	if claims == nil || claims.TenantID == "" {
+		writeError(w, http.StatusForbidden, "tenant context required")
+		return
+	}
+
+	var req updateTenantProfileRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	description := strings.TrimSpace(req.Description)
+	phone := strings.TrimSpace(req.Phone)
+
+	if len(description) > maxDescriptionLen {
+		writeError(w, http.StatusBadRequest, "description is too long (max 2000 characters)")
+		return
+	}
+
+	if phone != "" {
+		if len(phone) > maxPhoneLen {
+			writeError(w, http.StatusBadRequest, "phone is too long")
+			return
+		}
+		if !phonePattern.MatchString(phone) {
+			writeError(w, http.StatusBadRequest, "phone may only contain digits, spaces, +, -, ( and )")
+			return
+		}
+	}
+
+	tenantUUID, err := util.ParseUUID(claims.TenantID)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid tenant ID in token")
+		return
+	}
+
+	if err := h.svc.UpdateProfile(r.Context(), tenantUUID, description, phone); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to update tenant profile")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{
+		"description": description,
+		"phone":       phone,
+	})
 }

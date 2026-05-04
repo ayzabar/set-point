@@ -33,6 +33,27 @@ func (q *Queries) CountTenantsByCity(ctx context.Context, city string) (int64, e
 	return column_1, err
 }
 
+const getPlatformStats = `-- name: GetPlatformStats :one
+SELECT
+    COUNT(*)::BIGINT                    AS total_clubs,
+    COUNT(DISTINCT city)::BIGINT        AS total_cities,
+    COALESCE(AVG(rating), 0)::NUMERIC   AS avg_rating
+FROM tenants
+`
+
+type GetPlatformStatsRow struct {
+	TotalClubs  int64          `json:"total_clubs"`
+	TotalCities int64          `json:"total_cities"`
+	AvgRating   pgtype.Numeric `json:"avg_rating"`
+}
+
+func (q *Queries) GetPlatformStats(ctx context.Context) (GetPlatformStatsRow, error) {
+	row := q.db.QueryRow(ctx, getPlatformStats)
+	var i GetPlatformStatsRow
+	err := row.Scan(&i.TotalClubs, &i.TotalCities, &i.AvgRating)
+	return i, err
+}
+
 const getTenantByID = `-- name: GetTenantByID :one
 SELECT
     t.id, t.name, t.address, t.city, t.rating, t.image_url,
@@ -289,5 +310,24 @@ type UpdateTenantImageURLParams struct {
 
 func (q *Queries) UpdateTenantImageURL(ctx context.Context, arg UpdateTenantImageURLParams) error {
 	_, err := q.db.Exec(ctx, updateTenantImageURL, arg.ID, arg.ImageUrl)
+	return err
+}
+
+const updateTenantProfile = `-- name: UpdateTenantProfile :exec
+UPDATE tenants
+SET description = $2,
+    phone       = $3,
+    updated_at  = now()
+WHERE id = $1
+`
+
+type UpdateTenantProfileParams struct {
+	ID          pgtype.UUID `json:"id"`
+	Description string      `json:"description"`
+	Phone       string      `json:"phone"`
+}
+
+func (q *Queries) UpdateTenantProfile(ctx context.Context, arg UpdateTenantProfileParams) error {
+	_, err := q.db.Exec(ctx, updateTenantProfile, arg.ID, arg.Description, arg.Phone)
 	return err
 }

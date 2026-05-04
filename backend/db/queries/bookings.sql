@@ -14,8 +14,8 @@ WHERE court_id = $1
 ORDER BY start_time;
 
 -- name: CreateBooking :one
-INSERT INTO bookings (court_id, user_id, start_time, end_time, price, status)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO bookings (court_id, user_id, start_time, end_time, price, status, stripe_payment_intent_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: GetUserBookings :many

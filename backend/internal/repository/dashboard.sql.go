@@ -48,7 +48,7 @@ func (q *Queries) CountTenantBookingsByStatus(ctx context.Context, arg CountTena
 const createMaintenanceBlock = `-- name: CreateMaintenanceBlock :one
 INSERT INTO bookings (court_id, user_id, start_time, end_time, price, status)
 VALUES ($1, $2, $3, $4, 0, 'MAINTENANCE')
-RETURNING id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at
+RETURNING id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at, stripe_payment_intent_id
 `
 
 type CreateMaintenanceBlockParams struct {
@@ -76,6 +76,7 @@ func (q *Queries) CreateMaintenanceBlock(ctx context.Context, arg CreateMaintena
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.StripePaymentIntentID,
 	)
 	return i, err
 }

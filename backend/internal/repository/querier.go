@@ -28,6 +28,7 @@ type Querier interface {
 	GetConfirmedBookingsForCourtDate(ctx context.Context, arg GetConfirmedBookingsForCourtDateParams) ([]Booking, error)
 	GetCourtByID(ctx context.Context, id pgtype.UUID) (Court, error)
 	GetMonthlyRevenue(ctx context.Context, arg GetMonthlyRevenueParams) (GetMonthlyRevenueRow, error)
+	GetPlatformStats(ctx context.Context) (GetPlatformStatsRow, error)
 	GetReviewByID(ctx context.Context, id pgtype.UUID) (Review, error)
 	GetTenantBookings(ctx context.Context, arg GetTenantBookingsParams) ([]GetTenantBookingsRow, error)
 	GetTenantBookingsByStatus(ctx context.Context, arg GetTenantBookingsByStatusParams) ([]GetTenantBookingsByStatusRow, error)
@@ -45,6 +46,7 @@ type Querier interface {
 	UpdateCourt(ctx context.Context, arg UpdateCourtParams) (Court, error)
 	UpdateReview(ctx context.Context, arg UpdateReviewParams) (Review, error)
 	UpdateTenantImageURL(ctx context.Context, arg UpdateTenantImageURLParams) error
+	UpdateTenantProfile(ctx context.Context, arg UpdateTenantProfileParams) error
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 	UpdateUserAvatar(ctx context.Context, arg UpdateUserAvatarParams) error
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error

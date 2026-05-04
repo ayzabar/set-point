@@ -152,6 +152,40 @@ func (s *TenantService) UpdateImageURL(ctx context.Context, tenantID pgtype.UUID
 	})
 }
 
+// UpdateProfile persists the tenant-supplied marketing fields. Caller is
+// expected to have already trimmed and validated the inputs at the handler
+// edge — this method just stores them.
+func (s *TenantService) UpdateProfile(ctx context.Context, tenantID pgtype.UUID, description, phone string) error {
+	return s.queries.UpdateTenantProfile(ctx, repository.UpdateTenantProfileParams{
+		ID:          tenantID,
+		Description: description,
+		Phone:       phone,
+	})
+}
+
+// PlatformStats is the aggregated view of the tenant table used by the
+// landing page to advertise platform scale.
+type PlatformStats struct {
+	TotalClubs  int64   `json:"total_clubs"`
+	TotalCities int64   `json:"total_cities"`
+	AvgRating   float64 `json:"avg_rating"`
+}
+
+// GetPlatformStats returns the aggregated stats in a single round-trip.
+// Replaces the previous landing-page approach of fetching the entire tenant
+// list to count rows client-side.
+func (s *TenantService) GetPlatformStats(ctx context.Context) (PlatformStats, error) {
+	row, err := s.queries.GetPlatformStats(ctx)
+	if err != nil {
+		return PlatformStats{}, err
+	}
+	return PlatformStats{
+		TotalClubs:  row.TotalClubs,
+		TotalCities: row.TotalCities,
+		AvgRating:   util.NumericToFloat(row.AvgRating),
+	}, nil
+}
+
 const (
 	defaultPage     = 1
 	defaultPageSize = 50

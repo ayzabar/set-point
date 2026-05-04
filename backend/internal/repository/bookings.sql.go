@@ -16,7 +16,7 @@ UPDATE bookings
 SET status = 'CANCELLED'
 WHERE id = $1
   AND status = 'CONFIRMED'
-RETURNING id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at
+RETURNING id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at, stripe_payment_intent_id
 `
 
 func (q *Queries) CancelBooking(ctx context.Context, id pgtype.UUID) (Booking, error) {
@@ -32,23 +32,25 @@ func (q *Queries) CancelBooking(ctx context.Context, id pgtype.UUID) (Booking, e
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.StripePaymentIntentID,
 	)
 	return i, err
 }
 
 const createBooking = `-- name: CreateBooking :one
-INSERT INTO bookings (court_id, user_id, start_time, end_time, price, status)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at
+INSERT INTO bookings (court_id, user_id, start_time, end_time, price, status, stripe_payment_intent_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at, stripe_payment_intent_id
 `
 
 type CreateBookingParams struct {
-	CourtID   pgtype.UUID        `json:"court_id"`
-	UserID    pgtype.UUID        `json:"user_id"`
-	StartTime pgtype.Timestamptz `json:"start_time"`
-	EndTime   pgtype.Timestamptz `json:"end_time"`
-	Price     pgtype.Numeric     `json:"price"`
-	Status    BookingStatus      `json:"status"`
+	CourtID               pgtype.UUID        `json:"court_id"`
+	UserID                pgtype.UUID        `json:"user_id"`
+	StartTime             pgtype.Timestamptz `json:"start_time"`
+	EndTime               pgtype.Timestamptz `json:"end_time"`
+	Price                 pgtype.Numeric     `json:"price"`
+	Status                BookingStatus      `json:"status"`
+	StripePaymentIntentID pgtype.Text        `json:"stripe_payment_intent_id"`
 }
 
 func (q *Queries) CreateBooking(ctx context.Context, arg CreateBookingParams) (Booking, error) {
@@ -59,6 +61,7 @@ func (q *Queries) CreateBooking(ctx context.Context, arg CreateBookingParams) (B
 		arg.EndTime,
 		arg.Price,
 		arg.Status,
+		arg.StripePaymentIntentID,
 	)
 	var i Booking
 	err := row.Scan(
@@ -71,12 +74,13 @@ func (q *Queries) CreateBooking(ctx context.Context, arg CreateBookingParams) (B
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.StripePaymentIntentID,
 	)
 	return i, err
 }
 
 const getBookingsForCourt = `-- name: GetBookingsForCourt :many
-SELECT id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at FROM bookings
+SELECT id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at, stripe_payment_intent_id FROM bookings
 WHERE court_id = $1
   AND start_time >= $2
   AND end_time <= $3
@@ -108,6 +112,7 @@ func (q *Queries) GetBookingsForCourt(ctx context.Context, arg GetBookingsForCou
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.StripePaymentIntentID,
 		); err != nil {
 			return nil, err
 		}
@@ -120,7 +125,7 @@ func (q *Queries) GetBookingsForCourt(ctx context.Context, arg GetBookingsForCou
 }
 
 const getConfirmedBookingsForCourtDate = `-- name: GetConfirmedBookingsForCourtDate :many
-SELECT id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at FROM bookings
+SELECT id, court_id, user_id, start_time, end_time, price, status, created_at, updated_at, stripe_payment_intent_id FROM bookings
 WHERE court_id = $1
   AND start_time >= $2
   AND start_time < $3
@@ -153,6 +158,7 @@ func (q *Queries) GetConfirmedBookingsForCourtDate(ctx context.Context, arg GetC
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.StripePaymentIntentID,
 		); err != nil {
 			return nil, err
 		}

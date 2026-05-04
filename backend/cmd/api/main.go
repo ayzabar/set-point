@@ -108,6 +108,7 @@ func main() {
 		r.Get("/health", healthHandler.Check)
 
 		// Public
+		r.Get("/platform/stats", tenantHandler.PlatformStats)
 		r.Get("/tenants", tenantHandler.List)
 		r.Get("/tenants/{tenantID}", tenantHandler.GetByID)
 		r.Get("/tenants/{tenantID}/courts", courtHandler.ListByTenant)
@@ -148,6 +149,7 @@ func main() {
 			r.Delete("/tenant/courts/{courtID}", courtHandler.Delete)
 			r.Post("/tenant/courts/{courtID}/block", dashboardHandler.BlockCourt)
 			r.Post("/tenant/upload", uploadHandler.UploadImage)
+			r.Put("/tenant/profile", tenantHandler.UpdateProfile)
 		})
 	})
 

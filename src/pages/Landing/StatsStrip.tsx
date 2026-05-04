@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useFeaturedClubs } from '../../api/hooks';
+import { usePlatformStats } from '../../api/hooks';
 
 function useCountUp(target: number, duration = 1800, started = false) {
   const [val, setVal] = useState(0);
@@ -22,17 +22,17 @@ function useCountUp(target: number, duration = 1800, started = false) {
 }
 
 /**
- * Stats strip — derives real numbers from the tenant list returned by the
- * `/tenants` endpoint. Previously this section showed hardcoded marketing
- * figures (50K active players, 500 courts, 4.9 ★) that misrepresented the
- * platform's actual scale; now every number reflects live data.
+ * Stats strip — pulls aggregated platform numbers from the dedicated
+ * `/platform/stats` endpoint (R-40). Previously this section fetched up to
+ * 1000 full tenant rows just to derive three counts; the dedicated query
+ * runs a single SQL aggregate, dropping payload size and DB load by orders
+ * of magnitude as the platform grows.
  */
 export function StatsStrip() {
   const ref = useRef<HTMLDivElement>(null);
   const [started, setStarted] = useState(false);
 
-  // Pull a wide-enough slice to count cities accurately.
-  const { data: clubs } = useFeaturedClubs(1000);
+  const { data: stats } = usePlatformStats();
 
   useEffect(() => {
     const el = ref.current;
@@ -50,26 +50,26 @@ export function StatsStrip() {
     return () => obs.disconnect();
   }, []);
 
-  const totalClubs = clubs?.length ?? 0;
-  const cityCount = clubs ? new Set(clubs.map((c) => c.city)).size : 0;
-  const avgRating = clubs && clubs.length > 0
-    ? Math.round((clubs.reduce((acc, c) => acc + c.rating, 0) / clubs.length) * 10)
-    : 0;
+  const totalClubs = stats?.total_clubs ?? 0;
+  const cityCount = stats?.total_cities ?? 0;
+  // Multiply by 10 to keep the count-up animation in integer space; we
+  // divide back to one decimal place when rendering.
+  const ratingScaled = stats ? Math.round(stats.avg_rating * 10) : 0;
 
   const clubCount = useCountUp(totalClubs, 1400, started);
   const citiesAnim = useCountUp(cityCount, 1200, started);
-  const ratingAnim = useCountUp(avgRating, 1600, started);
+  const ratingAnim = useCountUp(ratingScaled, 1600, started);
 
-  const stats = [
+  const items = [
     { val: totalClubs > 0 ? `${clubCount}+` : '—', label: 'Clubs Listed' },
     { val: cityCount > 0 ? String(citiesAnim) : '—', label: 'Cities Covered' },
-    { val: avgRating > 0 ? `${(ratingAnim / 10).toFixed(1)}★` : '—', label: 'Average Rating' },
+    { val: ratingScaled > 0 ? `${(ratingAnim / 10).toFixed(1)}★` : '—', label: 'Average Rating' },
   ];
 
   return (
     <section ref={ref} className="bg-primary py-12 px-8">
       <div className="max-w-4xl mx-auto flex justify-around flex-wrap gap-8">
-        {stats.map(({ val, label }, i) => (
+        {items.map(({ val, label }, i) => (
           <div
             key={label}
             className={`sp-reveal${started ? ' visible' : ''} text-center`}

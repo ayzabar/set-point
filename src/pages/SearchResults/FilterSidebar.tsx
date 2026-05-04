@@ -1,4 +1,5 @@
 import { SearchResultCard } from '../../components/SearchResultCard';
+import { Spinner } from '../../components/Spinner';
 import type { Tenant } from '../../types';
 import type { SurfaceFilter, SortOption } from '../SearchResults';
 
@@ -23,6 +24,12 @@ interface FilterSidebarProps {
   geoError: string | null;
   hasPosition: boolean;
   distanceMap: Map<string, number>;
+  /** Total tenants across all pages — drives the "X of Y shown" copy. */
+  totalCount: number;
+  /** Whether the server has more pages after the currently-loaded set. */
+  hasNext: boolean;
+  isLoadingMore: boolean;
+  onLoadMore: () => void;
 }
 
 const surfaceOptions: SurfaceFilter[] = ['All', 'Clay', 'Hard', 'Grass'];
@@ -41,6 +48,10 @@ export function FilterSidebar({
   geoError,
   hasPosition,
   distanceMap,
+  totalCount,
+  hasNext,
+  isLoadingMore,
+  onLoadMore,
 }: FilterSidebarProps) {
   return (
     <aside className="w-full md:w-[420px] bg-surface-container-low p-6 h-auto md:h-[calc(100vh-80px)] overflow-y-auto">
@@ -51,6 +62,8 @@ export function FilterSidebar({
         <p className="text-sm text-secondary font-medium uppercase tracking-wider">
           {isLoading
             ? 'Searching...'
+            : totalCount > tenants.length
+            ? `Showing ${tenants.length} of ${totalCount} Courts`
             : `${tenants.length} Courts Found`}
         </p>
       </div>
@@ -159,6 +172,27 @@ export function FilterSidebar({
           {!isLoading && tenants.length === 0 && (
             <p className="text-center text-secondary py-8">
               No courts found{city ? ` in ${city}` : ''}.
+            </p>
+          )}
+
+          {/* Load More — only shown when more pages are available. */}
+          {hasNext && tenants.length > 0 && (
+            <div className="pt-4">
+              <button
+                type="button"
+                onClick={onLoadMore}
+                disabled={isLoadingMore}
+                className="w-full bg-surface-container-lowest border border-outline-variant/40 text-on-surface font-bold text-sm py-3 rounded-xl hover:bg-surface-bright transition-all disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+              >
+                {isLoadingMore && <Spinner />}
+                {isLoadingMore ? 'Loading more…' : 'Load More'}
+              </button>
+            </div>
+          )}
+
+          {!hasNext && tenants.length > 0 && totalCount > 0 && (
+            <p className="pt-4 text-center text-[11px] uppercase tracking-widest text-secondary">
+              End of results
             </p>
           )}
         </div>

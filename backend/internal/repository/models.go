@@ -144,15 +144,16 @@ func (ns NullUserRole) Value() (driver.Value, error) {
 }
 
 type Booking struct {
-	ID        pgtype.UUID        `json:"id"`
-	CourtID   pgtype.UUID        `json:"court_id"`
-	UserID    pgtype.UUID        `json:"user_id"`
-	StartTime pgtype.Timestamptz `json:"start_time"`
-	EndTime   pgtype.Timestamptz `json:"end_time"`
-	Price     pgtype.Numeric     `json:"price"`
-	Status    BookingStatus      `json:"status"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID                    pgtype.UUID        `json:"id"`
+	CourtID               pgtype.UUID        `json:"court_id"`
+	UserID                pgtype.UUID        `json:"user_id"`
+	StartTime             pgtype.Timestamptz `json:"start_time"`
+	EndTime               pgtype.Timestamptz `json:"end_time"`
+	Price                 pgtype.Numeric     `json:"price"`
+	Status                BookingStatus      `json:"status"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt             pgtype.Timestamptz `json:"updated_at"`
+	StripePaymentIntentID pgtype.Text        `json:"stripe_payment_intent_id"`
 }
 
 type Court struct {
