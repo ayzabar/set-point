@@ -91,3 +91,6 @@ logs/
 # ── Misc ──────────────────────────────────────
 *.local
 .claude/
+
+# Generated deliverable archives
+*.zip
