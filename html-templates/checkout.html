@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0F4A2E" />
+    <title>SetPoint — Checkout</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet" />
+
+    <script src="assets/setpoint-theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+
+  <body class="bg-surface font-body text-on-surface antialiased">
+    <!-- ── Checkout navigation ────────────────────────── -->
+    <header class="fixed top-0 w-full z-50 bg-surface flex justify-between items-center px-8 py-4 max-w-full mx-auto">
+      <div class="flex items-center gap-6">
+        <a href="club-detail.html" class="flex items-center gap-2 text-primary">
+          <span class="material-symbols-outlined">arrow_back</span>
+          <span class="font-medium text-sm">Back to Court Selection</span>
+        </a>
+        <a href="index.html" class="text-xl font-black italic text-primary tracking-tight hover:opacity-80 transition-opacity">SetPoint</a>
+      </div>
+      <div class="hidden md:flex items-center gap-4">
+        <span class="material-symbols-outlined text-outline">lock</span>
+        <span class="text-xs font-bold uppercase tracking-widest text-secondary">Secure Encryption Active</span>
+      </div>
+    </header>
+
+    <main class="pt-24 pb-12 px-6 max-w-7xl mx-auto min-h-screen">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- ── Left: payment + billing ──────────────────── -->
+        <div class="lg:col-span-7 space-y-8">
+          <!-- Header -->
+          <div>
+            <h1 class="text-4xl font-extrabold tracking-tighter text-on-surface mb-2">Finalize Booking</h1>
+            <p class="text-secondary font-medium">Complete your payment to secure the court time.</p>
+          </div>
+
+          <!-- Payment method -->
+          <section class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-bold uppercase tracking-widest text-primary">01. Payment Method</h2>
+            </div>
+            <div class="bg-surface-container-lowest p-8 rounded-xl sunlight-shadow space-y-6">
+              <div class="space-y-1">
+                <label class="text-xs font-bold uppercase tracking-widest text-secondary">Card Number</label>
+                <div class="flex items-center gap-3 w-full border-b-2 border-outline-variant/15 focus-within:border-tertiary-fixed py-2">
+                  <span class="material-symbols-outlined text-outline">credit_card</span>
+                  <input class="w-full bg-transparent border-0 focus:ring-0 px-0 font-medium placeholder:text-outline-variant" placeholder="1234 1234 1234 1234" type="text" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-8">
+                <div class="space-y-1">
+                  <label class="text-xs font-bold uppercase tracking-widest text-secondary">Expiry</label>
+                  <input class="w-full bg-transparent border-0 border-b-2 border-outline-variant/15 focus:border-tertiary-fixed focus:ring-0 px-0 py-2 font-medium placeholder:text-outline-variant" placeholder="MM / YY" type="text" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs font-bold uppercase tracking-widest text-secondary">CVC</label>
+                  <input class="w-full bg-transparent border-0 border-b-2 border-outline-variant/15 focus:border-tertiary-fixed focus:ring-0 px-0 py-2 font-medium placeholder:text-outline-variant" placeholder="123" type="text" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Billing address -->
+          <section class="space-y-4">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-primary">02. Billing Address</h2>
+            <div class="bg-surface-container-low p-8 rounded-xl space-y-6">
+              <div class="space-y-1">
+                <label class="text-xs font-bold uppercase tracking-widest text-secondary">Street Address</label>
+                <input class="w-full bg-transparent border-0 border-b-2 border-outline-variant/15 focus:border-tertiary-fixed focus:ring-0 px-0 py-2 font-medium placeholder:text-outline-variant" placeholder="123 Baseline Avenue" type="text" />
+              </div>
+              <div class="grid grid-cols-2 gap-8">
+                <div class="space-y-1">
+                  <label class="text-xs font-bold uppercase tracking-widest text-secondary">City</label>
+                  <input class="w-full bg-transparent border-0 border-b-2 border-outline-variant/15 focus:border-tertiary-fixed focus:ring-0 px-0 py-2 font-medium placeholder:text-outline-variant" placeholder="Istanbul" type="text" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs font-bold uppercase tracking-widest text-secondary">Postal Code</label>
+                  <input class="w-full bg-transparent border-0 border-b-2 border-outline-variant/15 focus:border-tertiary-fixed focus:ring-0 px-0 py-2 font-medium placeholder:text-outline-variant" placeholder="34000" type="text" />
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ── Right: order summary ─────────────────────── -->
+        <aside class="lg:col-span-5 lg:sticky lg:top-24">
+          <div class="bg-primary-container text-white rounded-xl overflow-hidden shadow-2xl relative">
+            <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 24px 24px;"></div>
+
+            <div class="p-8 relative z-10">
+              <div class="flex items-center gap-3 mb-8">
+                <div class="bg-tertiary-fixed p-2 rounded-lg"><span class="material-symbols-outlined text-on-tertiary-fixed">sports_tennis</span></div>
+                <div>
+                  <h3 class="text-sm font-bold tracking-widest uppercase text-on-primary-container">Booking Summary</h3>
+                  <p class="text-xs text-on-primary-container/80">Ref: #SP-88291</p>
+                </div>
+              </div>
+
+              <div class="space-y-6">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <p class="text-xl font-bold tracking-tight">1 Hour at Bilkent Sports Intl.</p>
+                    <p class="text-sm text-on-primary-container font-medium mt-1">Mon, 14 &bull; 10:00 - 11:00</p>
+                  </div>
+                  <span class="text-xl font-black">₺566.00</span>
+                </div>
+
+                <div class="h-px bg-white/10"></div>
+
+                <div class="space-y-3">
+                  <div class="flex justify-between text-sm font-medium text-on-primary-container"><span>Court Rental</span><span>₺450.00</span></div>
+                  <div class="flex justify-between text-sm font-medium text-on-primary-container"><span>Service Fee</span><span>₺35.00</span></div>
+                  <div class="flex justify-between text-sm font-medium text-on-primary-container"><span>VAT (18%)</span><span>₺81.00</span></div>
+                </div>
+
+                <div class="bg-white/5 p-4 rounded-lg flex items-center gap-3">
+                  <span class="material-symbols-outlined text-tertiary-fixed">confirmation_number</span>
+                  <input class="bg-transparent border-0 focus:ring-0 p-0 text-sm placeholder:text-white/40 w-full" placeholder="Promo Code" type="text" />
+                  <button class="text-xs font-bold uppercase tracking-widest hover:text-tertiary-fixed transition-colors">Apply</button>
+                </div>
+
+                <div class="pt-4">
+                  <div class="flex justify-between items-end mb-8">
+                    <span class="text-xs font-bold uppercase tracking-widest text-on-primary-container">Total Amount</span>
+                    <span class="text-5xl font-black tracking-tighter">₺566.00</span>
+                  </div>
+
+                  <a href="booking-confirmed.html" class="w-full bg-tertiary-fixed hover:bg-tertiary-fixed-dim text-on-tertiary-fixed font-black text-lg py-5 rounded-lg transition-all active:scale-[0.98] flex items-center justify-center gap-3 group">
+                    <span>Pay Now</span>
+                    <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                  </a>
+
+                  <p class="text-center text-[10px] uppercase font-bold tracking-[0.2em] text-on-primary-container/60 mt-6 flex items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-xs">verified_user</span>
+                    Instant Confirmation &bull; No Refund Policy
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Trust badges -->
+          <div class="mt-8 flex justify-between px-4">
+            <div class="flex flex-col items-center gap-2 grayscale opacity-40">
+              <span class="material-symbols-outlined text-3xl">credit_card</span>
+              <span class="text-[10px] font-bold uppercase">PCI Compliant</span>
+            </div>
+            <div class="flex flex-col items-center gap-2 grayscale opacity-40">
+              <span class="material-symbols-outlined text-3xl">verified</span>
+              <span class="text-[10px] font-bold uppercase">SSL Secured</span>
+            </div>
+            <div class="flex flex-col items-center gap-2 grayscale opacity-40">
+              <span class="material-symbols-outlined text-3xl">account_balance</span>
+              <span class="text-[10px] font-bold uppercase">Central Bank Auth</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- Ambient background glow -->
+    <div class="fixed bottom-0 right-0 w-1/4 h-64 -z-10 opacity-10 blur-3xl pointer-events-none">
+      <div class="w-full h-full bg-tertiary-fixed rounded-full"></div>
+    </div>
+
+    <!-- ── Footer ─────────────────────────────────────── -->
+    <footer class="w-full py-12 border-t border-slate-200/10 bg-slate-50 font-body text-xs tracking-wide">
+      <div class="max-w-7xl mx-auto px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div class="space-y-4">
+          <div class="text-lg font-bold text-emerald-900">SetPoint</div>
+          <p class="text-slate-500 max-w-xs">Connecting the world's tennis community through precision technology and elite court access.</p>
+        </div>
+        <div class="flex flex-col gap-3">
+          <span class="text-emerald-900 font-semibold mb-2">Company</span>
+          <a class="text-slate-500 hover:text-emerald-700 underline underline-offset-4 decoration-yellow-400 transition-opacity hover:opacity-80" href="#">About</a>
+          <a class="text-slate-500 hover:text-emerald-700 transition-opacity hover:opacity-80" href="#">Careers</a>
+          <a class="text-slate-500 hover:text-emerald-700 transition-opacity hover:opacity-80" href="#">Contact</a>
+        </div>
+        <div class="flex flex-col gap-3">
+          <span class="text-emerald-900 font-semibold mb-2">Legal</span>
+          <a class="text-slate-500 hover:text-emerald-700 transition-opacity hover:opacity-80" href="#">Terms</a>
+          <a class="text-slate-500 hover:text-emerald-700 transition-opacity hover:opacity-80" href="#">Privacy</a>
+        </div>
+        <div class="space-y-4">
+          <span class="text-emerald-900 font-semibold block mb-2">Newsletter</span>
+          <div class="flex gap-2">
+            <input class="bg-surface-container-low border-none rounded-lg px-4 py-2 text-xs w-full focus:ring-1 focus:ring-emerald-900" placeholder="Email address" type="email" />
+            <button class="bg-emerald-900 text-white px-4 py-2 rounded-lg font-bold">Join</button>
+          </div>
+        </div>
+      </div>
+      <div class="max-w-7xl mx-auto px-8 mt-12 pt-8 border-t border-slate-200/10 text-center text-slate-500">&copy; 2024 SetPoint Tennis. All rights reserved.</div>
+    </footer>
+
+    <script src="assets/setpoint.js"></script>
+  </body>
+</html>
